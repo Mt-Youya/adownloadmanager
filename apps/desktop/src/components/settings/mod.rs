@@ -300,6 +300,3 @@ fn nav_icon(tab: SettingsTab) -> Element {
         SettingsTab::Diagnostics => rsx! { IconActivity { size: 15 } },
     }
 }
-
-#[cfg(test)]
-mod helpers_tests;

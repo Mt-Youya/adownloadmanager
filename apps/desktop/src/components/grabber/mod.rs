@@ -13,6 +13,3 @@ pub mod workbench;
 mod tests;
 
 pub use workbench::GrabberWorkbench;
-
-#[cfg(test)]
-mod helpers_tests;

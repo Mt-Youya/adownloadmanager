@@ -9,8 +9,10 @@ members = [
   "crates/kernel/adm-plugin",
   "crates/runtime/adm-daemon",
   "crates/runtime/adm-native-host",
+  "crates/ui/adm-desktop-core",
   "crates/ui/adm-ui",
   "apps/desktop",
+  "apps/desktop-ironside",
   "apps/mobile",
   "apps/ohos",
   "xtask",
@@ -65,3 +67,12 @@ sha2 = "0.10"
 zip = { version = "9.9", default-features = false, features = ["deflate-flate2"] }
 wasmtime = { version = "51.0", default-features = false, features = ["std", "runtime", "cranelift", "component-model"] }
 proptest = "1"
+
+# 临时：试点壳使用本地 ironside（含模态弹窗点击穿透修复），等 ironside 发版后删除并改回 tag。
+[patch."https://github.com/yundu-ai/ironside"]
+ironside-core = { path = "../ironside/crates/core" }
+ironside-engine = { path = "../ironside/crates/engine" }
+ironside-platform = { path = "../ironside/crates/platform" }
+ironside-reactivity = { path = "../ironside/crates/reactivity" }
+ironside-ui = { path = "../ironside/crates/ui" }
+ironside-widget = { path = "../ironside/crates/widget" }

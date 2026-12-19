@@ -6,6 +6,7 @@ license.workspace = true
 authors.workspace = true
 
 [dependencies]
+adm-desktop-core = { path = "../../crates/ui/adm-desktop-core" }
 adm-ipc = { path = "../../crates/kernel/adm-ipc" }
 adm-platform = { path = "../../crates/kernel/adm-platform" }
 adm-ui = { path = "../../crates/ui/adm-ui" }
