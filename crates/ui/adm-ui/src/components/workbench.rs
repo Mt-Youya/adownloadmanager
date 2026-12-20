@@ -36,6 +36,7 @@ pub fn WorkbenchPanel(
     on_new_download: EventHandler<()>,
     on_open_inspector: Option<EventHandler<String>>,
     on_switch_to_table: Option<EventHandler<()>>,
+    on_delete_task: Option<EventHandler<String>>,
 ) -> Element {
     let active_task = selected_id
         .as_deref()
@@ -145,6 +146,7 @@ pub fn WorkbenchPanel(
                             let tid_open = tid.clone();
                             let tid_redl = tid.clone();
                             let tid_insp = tid.clone();
+                            let tid_delete = tid.clone();
                             let is_active = is_active_task_status(&task.status);
                             let is_done = is_done_status(&task.status);
                             let size_str = task
@@ -191,6 +193,21 @@ pub fn WorkbenchPanel(
                                                             class: "{WB_BTN_PRIMARY}",
                                                             "data-testid": "wb-btn-inspect",
                                                             onclick: move |_| cb.call(tid_insp.clone()),
+                                                            "{lbl}"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            if let Some(ref delete_task) = on_delete_task {
+                                                {
+                                                    let cb = *delete_task;
+                                                    let lbl = if zh_cn { "删除" } else { "Delete" };
+                                                    rsx! {
+                                                        button {
+                                                            r#type: "button",
+                                                            class: "{WB_BTN} text-status-danger hover:bg-danger-soft",
+                                                            "data-testid": "wb-btn-delete",
+                                                            onclick: move |_| cb.call(tid_delete.clone()),
                                                             "{lbl}"
                                                         }
                                                     }

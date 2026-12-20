@@ -108,7 +108,7 @@ pub fn InspectorDrawer(mut state: Signal<DesktopState>, ipc: IpcHandle) -> Eleme
     let kv_cls = "flex flex-col gap-0.5 text-[11.5px]";
     let kv_num_cls = "flex flex-col gap-0.5 text-[11.5px] num";
     let k_cls = "text-[11px] text-muted-foreground";
-    let v_cls = "text-foreground";
+    let v_cls = "text-foreground min-w-0 break-words";
     let btn_subtle_xs = "inline-flex items-center justify-center gap-1 h-6 px-[7px] rounded-(--radius) border border-border bg-card text-foreground text-[11.5px] font-medium whitespace-nowrap hover:bg-accent disabled:opacity-45 disabled:cursor-not-allowed transition-colors";
     let btn_primary_xs = "inline-flex items-center justify-center gap-1 h-6 px-[7px] rounded-(--radius) border border-primary/80 bg-primary text-primary-foreground text-[11.5px] font-semibold whitespace-nowrap hover:bg-primary/90 disabled:opacity-45 disabled:cursor-not-allowed transition-colors";
 

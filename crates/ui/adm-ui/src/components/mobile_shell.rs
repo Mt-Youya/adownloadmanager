@@ -107,6 +107,7 @@ pub fn MobileShellRoot(mut state: Signal<WorkbenchAppState>, ipc: TransportHandl
                             },
                             on_open_inspector: None,
                             on_switch_to_table: None,
+                            on_delete_task: None,
                         }
                     },
                     MobileTab::Add => rsx! {

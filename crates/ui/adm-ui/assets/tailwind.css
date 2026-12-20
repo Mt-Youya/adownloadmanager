@@ -744,6 +744,9 @@
   .text-secondary-foreground {
     color: var(--secondary-foreground);
   }
+  .text-status-danger {
+    color: var(--status-danger);
+  }
   .text-status-ok {
     color: var(--status-ok);
   }
@@ -834,6 +837,9 @@
     }
     .hover\:bg-accent:hover {
       background-color: var(--accent);
+    }
+    .hover\:bg-danger-soft:hover {
+      background-color: var(--danger-soft);
     }
     .hover\:bg-foreground\/5:hover {
       background-color: var(--foreground);

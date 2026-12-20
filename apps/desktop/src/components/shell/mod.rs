@@ -149,6 +149,11 @@ pub fn ShellFrame(mut state: Signal<DesktopState>, ipc: IpcHandle) -> Element {
                                             };
                                             save_prefs(&prefs);
                                         })),
+                                        on_delete_task: Some(EventHandler::new(move |tid: String| {
+                                            state.write().open_dialog(ActiveDialog::DeleteTasks {
+                                                task_ids: vec![tid],
+                                            });
+                                        })),
                                     }
                                     InspectorDrawer { state, ipc: ipc.clone() }
                                 }

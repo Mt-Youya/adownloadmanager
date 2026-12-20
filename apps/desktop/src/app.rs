@@ -1,6 +1,6 @@
 use adm_ipc::MessageBody;
 use dioxus::desktop::{
-    use_tray_icon_event_handler, use_tray_menu_event_handler, DesktopContext, WindowCloseBehaviour,
+    use_muda_event_handler, use_tray_icon_event_handler, DesktopContext, WindowCloseBehaviour,
 };
 use dioxus::prelude::*;
 use std::cell::RefCell;
@@ -292,12 +292,15 @@ fn DesktopNativeBridge(
     let tray_cell: Rc<RefCell<Option<DesktopTray>>> =
         use_hook(|| Rc::new(RefCell::new(DesktopTray::try_create(initial_lang))));
 
-    // Handle tray context menu actions via Dioxus Desktop event bridge.
+    // Dioxus 0.7.10 registers its menubar receiver before the tray receiver. Both install
+    // the same global muda handler, but that handler is write-once, so tray menu clicks
+    // arrive as MudaMenuEvent and use_tray_menu_event_handler never fires. Listen to the
+    // menubar channel here; the tray owns the only application menu.
     let tray_for_menu = tray_cell.clone();
     let desktop_for_menu = desktop.clone();
     let ipc_for_menu = ipc.clone();
     let mgr_for_menu = window_mgr.clone();
-    use_tray_menu_event_handler(move |ev| {
+    use_muda_event_handler(move |ev| {
         let action = tray_for_menu
             .borrow()
             .as_ref()

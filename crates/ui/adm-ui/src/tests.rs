@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use adm_ipc::{MessageBody, SegmentDto, TaskStatusDto, TaskTraceEventDto, TaskTracePayload};
 use dioxus::prelude::*;
 
-use crate::{MobileShellRoot, TransportHandle, WorkbenchAppState};
+use crate::{MobileShellRoot, TransportHandle, WorkbenchAppState, WorkbenchPanel};
 
 #[derive(Clone)]
 struct Seed(WorkbenchAppState);
@@ -158,4 +158,51 @@ fn ssr_renders_official_workbench_segments_and_live_trace() {
     assert!(html.contains("W1→Steal"));
     assert!(html.contains("sched  W1 bisected W3 at 65.5% (4 KiB)"));
     assert!(html.contains("data-platform=\"harmonyos_next\""));
+    assert!(!html.contains("wb-btn-delete"));
+}
+
+#[test]
+fn workbench_renders_delete_button_only_when_host_provides_callback() {
+    let html = dioxus_ssr::render_element(rsx! {
+        WorkbenchDeleteHarness { with_delete: true }
+    });
+
+    assert!(html.contains("data-testid=\"wb-btn-delete\""));
+    assert!(html.contains("Delete"));
+    let html = dioxus_ssr::render_element(rsx! {
+        WorkbenchDeleteHarness { with_delete: false }
+    });
+    assert!(!html.contains("wb-btn-delete"));
+}
+
+#[component]
+fn WorkbenchDeleteHarness(with_delete: bool) -> Element {
+    let on_delete_task = if with_delete {
+        Some(EventHandler::new(|_: String| {}))
+    } else {
+        None
+    };
+    rsx! {
+        WorkbenchPanel {
+            app_label: "adm-desktop",
+            endpoint_label: "ws://127.0.0.1:17890",
+            tasks: demo_workbench_tasks(),
+            selected_id: Some("iso".to_string()),
+            search_query: "",
+            total_speed_bps: 0,
+            total_connections: 0,
+            zh_cn: false,
+            mobile_detail_open: false,
+            show_chrome: false,
+            show_table_switch: false,
+            ipc: TransportHandle::noop(),
+            on_select: move |_| {},
+            on_search: move |_| {},
+            on_mobile_back: move |_| {},
+            on_new_download: move |_| {},
+            on_open_inspector: None,
+            on_switch_to_table: None,
+            on_delete_task,
+        }
+    }
 }
