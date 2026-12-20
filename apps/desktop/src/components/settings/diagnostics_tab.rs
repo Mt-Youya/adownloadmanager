@@ -57,6 +57,7 @@ pub fn DiagnosticsTab(
         .unwrap_or(snap.autostart_enabled);
 
     let browsers = normalize_five_browser_rows(diag.as_ref().map(|d| d.native_hosts.as_slice()));
+    let needs_chromium_extension_id = snap.chrome_extension_id.trim().is_empty();
 
     let ipc_refresh = ipc.clone();
     let ipc_autostart = ipc.clone();
@@ -210,6 +211,7 @@ pub fn DiagnosticsTab(
                     }
                     button {
                         class: "inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-(--radius) border border-primary/80 bg-primary text-primary-foreground text-[12.5px] font-semibold whitespace-nowrap transition-colors hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed",
+                        disabled: needs_chromium_extension_id,
                         "data-testid": "btn-install-all-browsers",
                         onclick: move |_| {
                             let ext_id = {
@@ -236,6 +238,7 @@ pub fn DiagnosticsTab(
                         value: "{snap.chrome_extension_id}",
                         oninput: move |evt| draft.write().chrome_extension_id = evt.value(),
                     }
+                    p { class: "m-0 text-[11.5px] text-muted-foreground", "{t.lbl_ext_id_hint}" }
                 }
 
                 div { class: "flex flex-col gap-[7px]", "data-testid": "browsers-status-list",
@@ -244,6 +247,7 @@ pub fn DiagnosticsTab(
                             let slug = row.browser.clone();
                             let display_name = browser_display_name(&slug);
                             let slug_install = slug.clone();
+                            let needs_ext_id_for_row = needs_chromium_extension_id && slug_install != "firefox";
                             let slug_uninstall = slug.clone();
                             let ipc_in = ipc.clone();
                             let ipc_un = ipc.clone();
@@ -271,6 +275,7 @@ pub fn DiagnosticsTab(
                                     div { class: "inline-flex items-center gap-[5px] shrink-0",
                                         button {
                                             class: "inline-flex items-center justify-center gap-1 h-6 px-[7px] rounded-(--radius) border border-border bg-card text-foreground text-[11.5px] font-medium whitespace-nowrap transition-colors hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed",
+                                            disabled: needs_ext_id_for_row,
                                             "data-testid": "btn-install-{slug}",
                                             onclick: move |_| {
                                                 let ext_id = {

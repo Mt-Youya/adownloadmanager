@@ -248,6 +248,7 @@ pub struct SettingsStrings {
     pub sec_browsers: &'static str,
     pub sec_browsers_desc: &'static str,
     pub lbl_ext_id: &'static str,
+    pub lbl_ext_id_hint: &'static str,
     pub btn_install_all: &'static str,
     pub btn_install: &'static str,
     pub btn_uninstall: &'static str,
