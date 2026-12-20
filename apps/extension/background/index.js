@@ -251,6 +251,7 @@ class AdmBridge {
         preview: msg.preview,
         isDrmHint: !!msg.isDrmHint,
         isLive: !!msg.isLive,
+        isLiveReliable: !!msg.isLiveReliable,
         sizeBytes: typeof msg.sizeBytes === "number" ? msg.sizeBytes : null,
       })
       return false

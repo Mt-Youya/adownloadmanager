@@ -137,6 +137,9 @@
   "panel_offer_opened": {
     "message": "Opened download confirmation in ADM"
   },
+  "panel_original_quality": {
+    "message": "Original quality"
+  },
   "panel_probing": {
     "message": "Probing media variants..."
   },
@@ -154,6 +157,9 @@
   },
   "panel_subtitle_none": {
     "message": "Subtitle: None"
+  },
+  "panel_vod_badge": {
+    "message": "VOD"
   },
   "popup_title": {
     "message": "ADM Downloader"

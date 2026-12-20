@@ -137,6 +137,9 @@
   "panel_offer_opened": {
     "message": "已在 ADM 中打开下载确认弹窗"
   },
+  "panel_original_quality": {
+    "message": "原始画质"
+  },
   "panel_probing": {
     "message": "正在探测流媒体清晰度..."
   },
@@ -154,6 +157,9 @@
   },
   "panel_subtitle_none": {
     "message": "字幕：无"
+  },
+  "panel_vod_badge": {
+    "message": "点播"
   },
   "popup_title": {
     "message": "ADM 下载器"

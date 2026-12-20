@@ -124,7 +124,7 @@
       }
     }
     const ogTitle = document.head?.querySelector('meta[property="og:title"]')?.getAttribute("content") || ""
-    return (document.title || ogTitle || "").trim()
+    return (ogTitle || document.title || "").trim()
   }
 
   function reportSniffedMedia(entryInput, bypassFilter = false) {
@@ -132,8 +132,11 @@
     let mediaUrl = entryInput.mediaUrl
     let mediaKind = entryInput.mediaKind || ""
     let isDrmHint = !!entryInput.isDrmHint
-    let isLive = !!entryInput.isLive
+    const hasExplicitLiveHint = typeof entryInput.isLive === "boolean"
+    let isLive = hasExplicitLiveHint ? entryInput.isLive : false
     let sizeBytes = typeof entryInput.sizeBytes === "number" ? entryInput.sizeBytes : null
+    const rawDuration = Number(entryInput.durationSeconds)
+    let durationSeconds = Number.isFinite(rawDuration) && rawDuration > 0 ? rawDuration : null
     const mime = entryInput.mime || entryInput.contentType || null
     let label = entryInput.label || null
     let trackMeta = null
@@ -159,14 +162,15 @@
       mediaUrl = classified.mediaUrl || mediaUrl
       mediaKind = classified.kind
       isDrmHint = isDrmHint || classified.isDrmHint
-      isLive = isLive || classified.isLive
+      // The page-world sniffer receives the full manifest head; the preview forwarded here is truncated.
+      if (!hasExplicitLiveHint) isLive = isLive || classified.isLive
       if (sizeBytes == null && classified.sizeBytes != null) sizeBytes = classified.sizeBytes
       trackMeta = classified.trackMeta || null
       if (!label && trackMeta?.label) label = trackMeta.label
     }
     if (!mediaKind) return
 
-    const sig = `${mediaKind}|${sizeBytes ?? ""}|${isLive ? 1 : 0}|${isDrmHint ? 1 : 0}|${label || ""}`
+    const sig = `${mediaKind}|${sizeBytes ?? ""}|${durationSeconds ?? ""}|${isLive ? 1 : 0}|${hasExplicitLiveHint ? 1 : 0}|${isDrmHint ? 1 : 0}|${label || ""}`
     const prevSig = reportedMediaSigs.get(mediaUrl)
     if (prevSig === sig) return
     reportedMediaSigs.set(mediaUrl, sig)
@@ -188,6 +192,8 @@
       preview: entryInput.preview || null,
       isDrmHint,
       isLive,
+      isLiveReliable: hasExplicitLiveHint,
+      durationSeconds,
       sizeBytes,
     }
     window.__adm_floating_bar__?.addMedia(entry)

@@ -7,6 +7,12 @@
   const MAX_PROBE_CACHE = 32
   const PANEL_POS_STORAGE_KEY = "__adm_panel_pos_v1__"
   const DRAG_THRESHOLD_PX = 5
+  let isTopFrame = true
+  try {
+    isTopFrame = typeof window.top === "undefined" || window.top === window
+  } catch {
+    isTopFrame = false
+  }
 
   function loadSavedPosition() {
     try {
@@ -201,14 +207,9 @@
         origLeft = rect.left
         origTop = rect.top
         moved = false
-        if (typeof this.barEl.setPointerCapture === "function") {
-          try {
-            this.barEl.setPointerCapture(pointerId)
-          } catch {}
-        }
       })
 
-      this.barEl.addEventListener("pointermove", (ev) => {
+      window.addEventListener("pointermove", (ev) => {
         if (pointerId === null || ev.pointerId !== pointerId) return
         const dx = ev.clientX - startX
         const dy = ev.clientY - startY
@@ -217,6 +218,13 @@
           moved = true
           this.isDragging = true
           this.barEl.classList.add("dragging")
+          // Capture only after a real drag starts. Capturing on pointerdown retargets
+          // pointerup (and therefore click) to the bar, so the ADM button never receives it.
+          if (typeof this.barEl.setPointerCapture === "function") {
+            try {
+              this.barEl.setPointerCapture(pointerId)
+            } catch {}
+          }
           if (this.menuOpen) this.closeMenu()
         }
         ev.preventDefault()
@@ -234,8 +242,8 @@
         this.applyFixedCoords(clamped.left, clamped.top, null)
       })
 
-      this.barEl.addEventListener("pointerup", finishDrag)
-      this.barEl.addEventListener("pointercancel", finishDrag)
+      window.addEventListener("pointerup", finishDrag)
+      window.addEventListener("pointercancel", finishDrag)
     }
 
     resetCustomPosition() {
@@ -601,10 +609,10 @@
             pageUrl: location.href,
             mediaPanelSettings: this.mediaPanelSettings,
             hiddenForSession: this.hiddenForSession,
-            hasTargetElement: Boolean(target),
+            hasTargetElement: Boolean(target) || isTopFrame,
             mediaCount: this.mediaItems.size + subCount,
           })
-        : !this.hiddenForSession && Boolean(target) && (this.mediaItems.size > 0 || subCount > 0)
+        : !this.hiddenForSession && (Boolean(target) || isTopFrame) && (this.mediaItems.size > 0 || subCount > 0)
 
       if (!visible) {
         if (this.hostEl && this.lastUi.visible) {
@@ -635,14 +643,21 @@
               )
             : this.customPos
           this.applyFixedCoords(clamped.left, clamped.top, null)
-        } else {
+        } else if (target) {
           const rect = target.getBoundingClientRect()
           this.applyFixedCoords(null, Math.max(8, rect.top + 8), Math.max(8, window.innerWidth - rect.right + 8))
+        } else {
+          this.applyFixedCoords(null, 16, 16)
         }
       }
       if (this.menuOpen) this.updateMenuPlacement()
 
-      const values = Array.from(this.mediaItems.values())
+      const rawValues = Array.from(this.mediaItems.values())
+      const presentation = globalThis.AdmMediaPresentation
+      const effectiveValues = presentation
+        ? rawValues.map((entry) => presentation.resolveSelectedEntryForPresentation(entry, this.probeCache))
+        : rawValues
+      const values = presentation ? presentation.filterVisibleMediaEntries(effectiveValues) : effectiveValues
       const ui = globalThis.AdmPanelModel?.computeFloatingButtonAppearance(values, this.subtitleState, t) || {
         allDrm: false,
         anyLive: false,
@@ -677,10 +692,10 @@
       }
       this.flushPair()
       this.refreshPosition()
-      const { selected } = this.resolveSelectedEntry()
+      const { selectorItems, selected } = this.resolveSelectedEntry()
       const hasSubs = (this.subtitleState.tracks || []).length > 0
       if (!selected && !hasSubs) return
-      if (selected && this.autoBestQuality && !selected.isDrmHint && this.mediaItems.size === 1 && !hasSubs) {
+      if (selected && this.autoBestQuality && !selected.isDrmHint && selectorItems.length === 1 && !hasSubs) {
         this.startDownload(selected, null, selected.pageTitle, !!selected.isLive)
         return
       }
@@ -736,10 +751,14 @@
           if (resp?.ok && resp.result) {
             probeResult = resp.result
             this.setProbeCache(selected.mediaUrl, probeResult)
-            if (probeResult.is_live) {
-              selected.isLive = true
-              this.scheduleRefreshPosition()
+            const stored = this.mediaItems.get(selected.mediaUrl)
+            for (const target of [selected, stored]) {
+              if (!target) continue
+              if (typeof probeResult.is_live === "boolean") target.isLive = probeResult.is_live
+              const duration = Number(probeResult.duration_secs)
+              if (Number.isFinite(duration) && duration > 0) target.durationSeconds = duration
             }
+            this.scheduleRefreshPosition()
             if (globalThis.AdmSubtitles) {
               const mSubs = globalThis.AdmSubtitles.mapManifestProbeSubtitles(probeResult)
               if (mSubs.length > 0) {
@@ -769,7 +788,7 @@
           }
 
       bodyWrap.textContent = ""
-      globalThis.AdmEnrichmentView?.appendEnrichedHeaderToMenu?.(bodyWrap, selected)
+      globalThis.AdmEnrichmentView?.appendEnrichedHeaderToMenu?.(bodyWrap, selected, model, t)
       if (model.drmProtected) {
         this.barBtn.classList.add("drm")
         this.lastUi.allDrm = true
@@ -848,7 +867,8 @@
           item.isLive && model.items.length === 1
             ? "adm-item live-primary w-full bg-red-600 hover:bg-red-700 text-white font-semibold border-0 rounded px-2 py-1.5 mb-1 text-xs cursor-pointer block text-center wrap-break-word"
             : "adm-item w-full text-left bg-transparent text-slate-200 hover:bg-slate-800 hover:text-sky-400 border-0 rounded px-2 py-1.5 text-xs cursor-pointer block wrap-break-word"
-        btn.textContent = item.label
+        btn.textContent =
+          globalThis.AdmMediaPresentation?.formatPanelItemLabel?.(item, t) || item.label
         btn.addEventListener("click", () => {
           const attachments = this.subRenderer?.getCompanionAttachments(this.subtitlePreferences) || null
           const sel = item.selection
@@ -923,5 +943,7 @@
     }
   }
 
-  window.__adm_floating_bar__ = new AdmMediaFloatingBar()
+  // Only the top document owns the overlay so the bar can be dragged across the full viewport,
+  // including when the actual <video> lives inside a cross-origin iframe.
+  if (isTopFrame) window.__adm_floating_bar__ = new AdmMediaFloatingBar()
 })()

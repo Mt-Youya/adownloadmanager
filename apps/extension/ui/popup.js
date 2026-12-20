@@ -298,7 +298,10 @@ function renderMediaList(mediaItems, tab) {
     const isManifest = globalThis.AdmMediaFilter
       ? AdmMediaFilter.isManifestKind(m.mediaKind)
       : m.mediaKind === "hls" || m.mediaKind === "dash"
-    const isLive = Boolean(m.isLive || ui.probeResult?.is_live)
+    const isLive =
+      ui.probeResult && typeof ui.probeResult.is_live === "boolean"
+        ? ui.probeResult.is_live
+        : Boolean(m.isLive)
     const sizeLabel = globalThis.AdmPanelModel?.formatBytesShort(m.sizeBytes) || ""
     const div = document.createElement("div")
     div.className = "item bg-ext-surface rounded-md p-2 mb-2 text-xs"
