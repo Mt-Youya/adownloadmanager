@@ -41,7 +41,7 @@ adm-desktop (Pure-Rust Dioxus 0.7 Desktop GUI, Tray, Sub-Windows & Quick Update)
   - Bridges browser `stdin/stdout` to `adm-daemon`'s Local Socket, bootstraps the local bearer token, and auto-launches sibling `adm-daemon serve` when needed
 - **`crates/adm-platform`** — Cross-Platform OS Abstraction (Windows / macOS / Linux)
   - Data paths & Portable Mode resolver, single-instance locks, sibling daemon/desktop spawning, Native Messaging manifest registration for 5 browsers, OS login autostart, notifications, wake timers, system power actions, and antivirus presets
-- **`extension/`** — 5-Browser Manifest V3 Extension (`dist/chromium/` & `dist/firefox/`)
+- **`apps/extension/`** — 5-Browser Manifest V3 Extension (`dist/chromium/` & `dist/firefox/`)
   - Dual-channel transport (WebSocket primary → Native Messaging fallback), MV3 download interception with `Hold-Alt` bypass / `Alt+Shift` force-capture, POST body cache & Address Refresh capture, non-destructive HLS/DASH manifest sniffer with floating Shadow DOM Media Panel, selection-bubble bulk link capture & picker, and one-click cookie sync
 - **`packaging/`** — Cross-Platform Installers & Portable Bundles
   - Windows NSIS silent installer + Portable ZIP, macOS `ADM.app` + `.dmg`, Linux `.deb` + `.AppImage` + Portable tarball, and `.github/workflows/release.yml`
@@ -56,7 +56,7 @@ adm-desktop (Pure-Rust Dioxus 0.7 Desktop GUI, Tray, Sub-Windows & Quick Update)
 | :--- | :--- | :--- | :--- |
 | **Rust (Cargo Workspace)** | `Cargo.toml` (`resolver = "3"`, `edition = "2024"`), `crates/*` | `rust-toolchain.toml` (`stable`), `Cargo.lock` | `cargo test --workspace --locked`, `cargo build -p adm-desktop -p adm-daemon -p adm-native-host` |
 | **JS/TS (pnpm Workspace)** | `package.json`, `pnpm-workspace.yaml`, `apps/web`, `packages/*` | `.node-version` (`26`), `pnpm@12.29.0`, `pnpm-lock.yaml` | `pnpm install --frozen-lockfile`, `pnpm run typecheck`, `pnpm run lint`, `pnpm run test`, `pnpm run build` |
-| **MV3 Extension (Standalone JS)** | `extension/` (zero external runtime deps, intentionally outside pnpm workspace) | Node.js (`.node-version`) | `node extension/build.mjs && node --test 'extension/**/*.test.mjs'` |
+| **MV3 Extension (Standalone JS)** | `apps/extension/` (zero external runtime deps, intentionally outside pnpm workspace) | Node.js (`.node-version`) | `node apps/extension/build.mjs && node --test 'apps/extension/**/*.test.mjs'` |
 
 ### Cross-Language Contract Boundary
 
@@ -99,11 +99,13 @@ cargo run -p adm-daemon -- diagnose
 
 ```bash
 # Build dual Chromium (Chrome/Edge/Brave/Opera) and Firefox MV3 packages
-node extension/build.mjs
+node apps/extension/build.mjs
 # Outputs:
-#   extension/dist/chromium/   -> Load unpacked in Chrome / Edge / Brave / Opera
-#   extension/dist/firefox/    -> Load temporary add-on in Firefox (about:debugging)
+#   apps/extension/dist/chromium/   -> Load unpacked in Chrome / Edge / Brave / Opera
+#   apps/extension/dist/firefox/    -> Load temporary add-on in Firefox (about:debugging)
 ```
+
+Copy the extension ID shown on the browser's extensions page (`edge://extensions`, `chrome://extensions`) into `--extension-id` below; Chrome, Edge, Brave and Opera will not start the native host without it. After upgrading ADM, click **Reload** for the unpacked extension on that page (or restart the browser) so it loads the rebuilt `apps/extension/dist/chromium` files and the current IPC handshake.
 
 Register the Native Messaging Host manifest for one or all supported browsers:
 
@@ -192,7 +194,7 @@ cargo test --workspace
 cargo build -p adm-desktop -p adm-daemon -p adm-native-host
 
 # Build dual-target browser extensions and run all Node.js extension test suites
-node extension/build.mjs && node --test 'extension/**/*.test.mjs'
+node apps/extension/build.mjs && node --test 'apps/extension/**/*.test.mjs'
 ```
 
 ## License
