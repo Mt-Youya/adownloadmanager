@@ -1,5 +1,5 @@
 use adm_ipc::{Envelope, MessageBody, PROTOCOL_VERSION};
-use tracing::info;
+use tracing::{info, warn};
 
 use crate::manager::duplicates::DirectDownloadInput;
 use crate::manager::offers::OfferResponseInput;
@@ -40,6 +40,17 @@ impl DownloadManager {
                 }
             }
             MessageBody::Ping => MessageBody::Pong,
+            MessageBody::ShutdownDaemon => {
+                self.stop_all_tasks().await;
+                if let Err(error) = adm_platform::mark_daemon_stopped_by_user() {
+                    warn!(%error, "failed to persist daemon stop marker");
+                }
+                self.request_shutdown();
+                MessageBody::Ack {
+                    ok: true,
+                    message: Some("daemon shutdown requested".into()),
+                }
+            }
             MessageBody::OfferDownload(req) => self.handle_offer_download(req).await,
             MessageBody::RespondDownloadOffer {
                 offer_id,

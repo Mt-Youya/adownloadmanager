@@ -362,6 +362,10 @@ impl DownloadManager {
         self.shutdown_notify.clone()
     }
 
+    pub fn request_shutdown(&self) {
+        self.shutdown_notify.notify_one();
+    }
+
     pub async fn resolved_proxy_label(&self) -> String {
         self.resolved_proxy().await.display_label()
     }

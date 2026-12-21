@@ -8,7 +8,7 @@ use adm_desktop::bootstrap::{
 use adm_desktop::i18n::{tr, Language};
 use clap::Parser;
 use dioxus::desktop::{Config, LogicalSize, WindowBuilder, WindowCloseBehaviour};
-use tracing::{error, info};
+use tracing::{error, info, warn};
 
 fn main() {
     tracing_subscriber::fmt()
@@ -32,6 +32,9 @@ fn main() {
             std::process::exit(1);
         }
     };
+    if let Err(error) = adm_platform::clear_daemon_stopped_by_user() {
+        warn!(%error, "failed to clear daemon stop marker before launch");
+    }
 
     // 3. Auto-launch sibling `adm-daemon` in background when not already reachable.
     ensure_daemon_auto_launched(cli.port);

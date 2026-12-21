@@ -433,10 +433,20 @@ fn dispatch_tray_action(
             ipc.send(MessageBody::PauseAllTasks);
         }
         TrayAction::Quit => {
-            window_mgr.close_all();
-            ipc.shutdown();
-            desktop.set_close_behavior(WindowCloseBehaviour::WindowCloses);
-            desktop.close();
+            let ipc = ipc.clone();
+            let desktop = desktop.clone();
+            let window_mgr = window_mgr.clone();
+            spawn(async move {
+                let _ = tokio::time::timeout(
+                    std::time::Duration::from_secs(2),
+                    ipc.request(MessageBody::ShutdownDaemon),
+                )
+                .await;
+                window_mgr.close_all();
+                ipc.shutdown();
+                desktop.set_close_behavior(WindowCloseBehaviour::WindowCloses);
+                desktop.close();
+            });
         }
     }
 }
