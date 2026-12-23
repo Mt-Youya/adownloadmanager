@@ -270,6 +270,9 @@
   .z-120 {
     z-index: 120;
   }
+  .z-\[90\] {
+    z-index: 90;
+  }
   .container {
     width: 100%;
     @media (width >= 40rem) {
@@ -474,6 +477,9 @@
   .max-h-\[220px\] {
     max-height: 220px;
   }
+  .max-h-\[240px\] {
+    max-height: 240px;
+  }
   .max-h-\[260px\] {
     max-height: 260px;
   }
@@ -527,6 +533,9 @@
   }
   .w-6 {
     width: calc(var(--spacing) * 6);
+  }
+  .w-7 {
+    width: calc(var(--spacing) * 7);
   }
   .w-8 {
     width: calc(var(--spacing) * 8);
@@ -588,6 +597,9 @@
   .w-\[244px\] {
     width: 244px;
   }
+  .w-\[340px\] {
+    width: 340px;
+  }
   .w-\[376px\] {
     width: 376px;
   }
@@ -599,6 +611,12 @@
   }
   .w-screen {
     width: 100vw;
+  }
+  .max-w-\[45\%\] {
+    max-width: 45%;
+  }
+  .max-w-\[70vw\] {
+    max-width: 70vw;
   }
   .max-w-\[220px\] {
     max-width: 220px;
@@ -727,6 +745,9 @@
   }
   .cursor-pointer {
     cursor: pointer;
+  }
+  .resize {
+    resize: both;
   }
   .resize-y {
     resize: vertical;

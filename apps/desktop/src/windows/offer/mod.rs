@@ -10,6 +10,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use crate::components::inspector::zip_preview_panel::ZipPreviewPanel;
+use crate::components::DownloadDirHistoryPicker;
 use crate::format::format_bytes;
 use crate::i18n::tr;
 use crate::icons::{IconArchive, IconArrowDown, IconCopy, IconFolderOpen, IconX};
@@ -99,6 +100,7 @@ pub fn OfferWindow(bridge: WindowBridge, offer_id: String) -> Element {
     let categories = snap.categories.clone();
     let queues = snap.queues.clone();
     let prefetch_max_mb = snap.settings.offer_prefetch_max_mb;
+    let download_dir_history = snap.settings.download_dir_history.clone();
     drop(snap);
 
     if let Some(ref offer) = offer_opt {
@@ -197,6 +199,11 @@ pub fn OfferWindow(bridge: WindowBridge, offer_id: String) -> Element {
 
     rsx! {
         WindowShell { state, testid: "window-offer",
+            datalist { id: "adm-download-dir-history",
+                for dir in download_dir_history.iter() {
+                    option { value: "{dir}" }
+                }
+            }
             header { class: "flex shrink-0 items-center justify-between gap-2.5 border-b border-border bg-sidebar px-3.5 py-3",
                 div { class: "flex min-w-0 flex-1 flex-col gap-1",
                     h2 { class: "m-0 flex min-w-0 items-center gap-[7px] text-[14px] font-semibold",
@@ -342,6 +349,7 @@ pub fn OfferWindow(bridge: WindowBridge, offer_id: String) -> Element {
                             class: "h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-[9px] text-[12.5px] text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-accent-soft",
                             r#type: "text",
                             "data-testid": "offer-input-save-dir",
+                            list: "adm-download-dir-history",
                             value: "{form.save_dir}",
                             oninput: move |evt| draft.write().save_dir = evt.value(),
                         }
@@ -356,6 +364,11 @@ pub fn OfferWindow(bridge: WindowBridge, offer_id: String) -> Element {
                             },
                             IconFolderOpen { size: 13 }
                             span { "{d.browse}" }
+                        }
+                        DownloadDirHistoryPicker {
+                            history: download_dir_history.clone(),
+                            on_pick: move |picked| draft.write().save_dir = picked,
+                            testid: "btn-offer-save-dir-history",
                         }
                     }
                 }

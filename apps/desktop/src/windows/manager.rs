@@ -326,6 +326,8 @@ impl WindowManager {
 
 fn child_config(window: WindowBuilder) -> Config {
     let mut cfg = Config::new()
+        .with_menu(None::<dioxus::desktop::muda::Menu>)
+        .with_icon(crate::tray::build_window_icon().expect("valid ADM window icon"))
         .with_window(window)
         .with_close_behaviour(WindowCloseBehaviour::WindowCloses)
         .with_exits_when_last_window_closes(false);

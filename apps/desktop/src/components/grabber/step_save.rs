@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use std::path::Path;
 
 use crate::i18n::tr;
+use crate::components::DownloadDirHistoryPicker;
 use crate::icons::{IconFolder, IconFolderOpen};
 use crate::state::DesktopState;
 use crate::window_ops::pick_directory;
@@ -16,6 +17,7 @@ pub fn StepSave(
     let lang = snap.ui.language;
     let queues = snap.queues.clone();
     let default_download_dir = snap.settings.download_dir.clone();
+    let download_dir_history = snap.settings.download_dir_history.clone();
     drop(snap);
 
     let g = tr(lang).grabber;
@@ -116,6 +118,7 @@ pub fn StepSave(
                                 class: "flex-1 min-w-0 h-8 px-[9px] rounded-(--radius) border border-input bg-background text-foreground text-[12.5px] transition-colors focus:outline-none focus:border-primary focus:ring-2 focus:ring-accent-soft disabled:opacity-50 disabled:cursor-not-allowed num",
                                 r#type: "text",
                                 "data-testid": "input-grabber-target-dir",
+                                list: "adm-download-dir-history",
                                 value: "{current_dir}",
                                 oninput: move |evt| draft.write().target_dir = evt.value(),
                             }
@@ -133,6 +136,11 @@ pub fn StepSave(
                                 },
                                 IconFolderOpen { size: 13 }
                                 span { "{g.browse_dir_btn}" }
+                            }
+                            DownloadDirHistoryPicker {
+                                history: download_dir_history.clone(),
+                                on_pick: move |picked| draft.write().target_dir = picked,
+                                testid: "btn-grabber-dir-history",
                             }
                         }
                     }

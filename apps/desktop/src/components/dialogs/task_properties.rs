@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use crate::app::IpcHandle;
+use crate::components::DownloadDirHistoryPicker;
 use crate::format::parent_dir_of;
 use crate::headers::encode_basic_auth;
 use crate::i18n::tr;
@@ -19,6 +20,7 @@ pub fn TaskPropertiesDialog(
 ) -> Element {
     let snap = state.read();
     let lang = snap.ui.language;
+    let download_dir_history = snap.settings.download_dir_history.clone();
     let Some(task) = snap.tasks.get(&task_id).cloned() else {
         return rsx! {};
     };
@@ -175,6 +177,7 @@ pub fn TaskPropertiesDialog(
                                     class: "h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2.5 text-[12.5px] text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20",
                                     r#type: "text",
                                     "data-testid": "input-prop-save-dir",
+                                    list: "adm-download-dir-history",
                                     value: "{save_dir_input}",
                                     oninput: move |evt| save_dir_input.set(evt.value()),
                                 }
@@ -189,6 +192,11 @@ pub fn TaskPropertiesDialog(
                                     },
                                     IconFolderOpen { size: 13 }
                                     span { "{d.browse}" }
+                                }
+                                DownloadDirHistoryPicker {
+                                    history: download_dir_history.clone(),
+                                    on_pick: move |picked| save_dir_input.set(picked),
+                                    testid: "btn-prop-save-dir-history",
                                 }
                             }
                         }

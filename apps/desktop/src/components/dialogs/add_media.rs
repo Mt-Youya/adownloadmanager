@@ -5,6 +5,7 @@ use dioxus::prelude::*;
 use std::path::Path;
 
 use crate::app::IpcHandle;
+use crate::components::DownloadDirHistoryPicker;
 use crate::components::dialogs::media_probe::{pick_default_id, render_probe_result_card};
 use crate::headers::build_request_headers;
 use crate::i18n::tr;
@@ -54,6 +55,7 @@ pub fn AddMediaDialog(
     let snap = state.read();
     let lang = snap.ui.language;
     let queues = snap.queues.clone();
+    let download_dir_history = snap.settings.download_dir_history.clone();
     drop(snap);
 
     let d = tr(lang).dialogs;
@@ -205,6 +207,7 @@ pub fn AddMediaDialog(
                                 input {
                                     class: "h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2.5 text-[12.5px] text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20",
                                     r#type: "text",
+                                    list: "adm-download-dir-history",
                                     value: "{save_dir_input}",
                                     oninput: move |evt| save_dir_input.set(evt.value()),
                                 }
@@ -219,6 +222,11 @@ pub fn AddMediaDialog(
                                     },
                                     IconFolderOpen { size: 13 }
                                     span { "{d.browse}" }
+                                }
+                                DownloadDirHistoryPicker {
+                                    history: download_dir_history.clone(),
+                                    on_pick: move |picked| save_dir_input.set(picked),
+                                    testid: "btn-add-media-save-dir-history",
                                 }
                             }
                         }

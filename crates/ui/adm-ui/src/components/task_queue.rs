@@ -19,14 +19,14 @@ pub fn TaskQueueColumn(
 
     rsx! {
         div {
-            class: "w-[clamp(270px,31%,360px)] shrink-0 flex flex-col border-r border-terminal-border bg-terminal min-h-0 max-[960px]:w-full max-[960px]:border-r-0 max-[960px]:flex-1 max-[960px]:group-data-[mobile-detail=true]:hidden",
+            class: "w-[clamp(270px,31%,360px)] max-w-full min-w-0 shrink-0 flex flex-col overflow-hidden border-r border-terminal-border bg-terminal min-h-0 max-[960px]:w-full max-[960px]:border-r-0 max-[960px]:flex-1 max-[960px]:group-data-[mobile-detail=true]:hidden",
             "data-testid": "wb-queue-column",
             div {
                 class: "shrink-0 flex items-center justify-between px-[14px] py-2 border-b border-terminal-border font-mono text-[11px] tracking-[0.04em] uppercase text-terminal-muted",
                 span { "{col_task}" }
                 span { "{col_rate}" }
             }
-            ul { class: "flex-1 min-h-0 overflow-y-auto list-none m-0 p-2 flex flex-col gap-[2px]",
+            ul { class: "flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden list-none m-0 p-2 flex flex-col gap-[2px]",
                 for task in tasks.into_iter() {
                     {
                         let tid = task.task_id.clone();
@@ -45,7 +45,7 @@ pub fn TaskQueueColumn(
                             "border-transparent bg-transparent hover:bg-foreground/5"
                         };
                         let btn_cls = format!(
-                            "w-full flex items-center gap-[11px] px-[10px] py-[9px] rounded-lg border text-left text-foreground transition-[background,border-color,transform] duration-140 ease-out active:scale-[0.99] cursor-pointer {state_cls}"
+                            "w-full min-w-0 max-w-full overflow-hidden flex items-center gap-[11px] px-[10px] py-[9px] rounded-lg border text-left text-foreground transition-[background,border-color,transform] duration-140 ease-out active:scale-[0.99] cursor-pointer {state_cls}"
                         );
                         let tone_cls = match tone {
                             1 => "bg-primary/18 text-primary",
@@ -58,13 +58,13 @@ pub fn TaskQueueColumn(
                             "w-8 h-8 shrink-0 rounded-md inline-flex items-center justify-center font-mono text-[11px] font-semibold {tone_cls}"
                         );
                         let rate_cls = if rate_muted {
-                            "shrink-0 font-mono text-[12px] tabular-nums text-terminal-muted"
+                            "max-w-[45%] shrink-0 truncate font-mono text-[12px] tabular-nums text-terminal-muted"
                         } else {
-                            "shrink-0 font-mono text-[12px] tabular-nums text-primary"
+                            "max-w-[45%] shrink-0 truncate font-mono text-[12px] tabular-nums text-primary"
                         };
 
                         rsx! {
-                            li { key: "{tid}",
+                            li { key: "{tid}", class: "min-w-0 max-w-full",
                                 button {
                                     r#type: "button",
                                     class: "{btn_cls}",

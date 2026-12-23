@@ -3,7 +3,8 @@ use std::collections::HashMap;
 use adm_ipc::{MessageBody, SegmentDto, TaskStatusDto, TaskTraceEventDto, TaskTracePayload};
 use dioxus::prelude::*;
 
-use crate::{MobileShellRoot, TransportHandle, WorkbenchAppState, WorkbenchPanel};
+use crate::format::derive_rate_badge;
+use crate::{MobileShellRoot, TaskQueueColumn, TransportHandle, WorkbenchAppState, WorkbenchPanel};
 
 #[derive(Clone)]
 struct Seed(WorkbenchAppState);
@@ -173,6 +174,53 @@ fn workbench_renders_delete_button_only_when_host_provides_callback() {
         WorkbenchDeleteHarness { with_delete: false }
     });
     assert!(!html.contains("wb-btn-delete"));
+}
+
+#[test]
+fn failed_task_rate_badge_is_short_and_does_not_expand_the_queue_row() {
+    let mut task = demo_workbench_tasks().remove(0);
+    task.status = "failed: HTTP error: HTTP status client error (403 Forbidden) for url (https://cdn.example.test/video.ts)".into();
+
+    assert_eq!(derive_rate_badge(&task, true), ("失败".to_string(), true));
+    assert_eq!(derive_rate_badge(&task, false), ("Failed".to_string(), true));
+
+    let html = dioxus_ssr::render_element(rsx! {
+        FailedTaskQueueHarness { task }
+    });
+    assert!(html.contains("失败"));
+    assert!(!html.contains("HTTP status client error"));
+    assert!(html.contains("overflow-x-hidden"));
+    assert!(html.contains("max-w-[45%] shrink-0 truncate"));
+}
+
+#[component]
+fn FailedTaskQueueHarness(task: TaskStatusDto) -> Element {
+    rsx! {
+        TaskQueueColumn {
+            tasks: vec![task],
+            selected_id: None,
+            zh_cn: true,
+            on_select: move |_| {},
+        }
+    }
+}
+
+#[test]
+fn remuxing_task_shows_muxing_instead_of_a_frozen_percentage() {
+    let mut task = demo_workbench_tasks().remove(0);
+    task.status = "remuxing".into();
+    task.downloaded_bytes = 2_488_550_924;
+    task.total_bytes = Some(2_488_550_924);
+    task.speed_bps = 0;
+
+    assert_eq!(
+        derive_rate_badge(&task, true),
+        ("混流中".to_string(), false)
+    );
+    assert_eq!(
+        derive_rate_badge(&task, false),
+        ("Remuxing".to_string(), false)
+    );
 }
 
 #[component]

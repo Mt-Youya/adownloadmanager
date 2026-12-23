@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use std::path::Path;
 
 use crate::app::IpcHandle;
+use crate::components::DownloadDirHistoryPicker;
 use crate::i18n::{localize_status, tr};
 use crate::icons::{IconAlertTriangle, IconFolderOpen, IconTrash, IconX};
 use crate::state::{DesktopState, DuplicateUrlPending};
@@ -15,6 +16,7 @@ pub fn BatchSaveDirDialog(
     task_ids: Vec<String>,
 ) -> Element {
     let default_dir = state.read().settings.download_dir.clone();
+    let download_dir_history = state.read().settings.download_dir_history.clone();
     let mut target_dir = use_signal(move || default_dir);
 
     let lang = state.read().ui.language;
@@ -63,6 +65,7 @@ pub fn BatchSaveDirDialog(
                                 class: "h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2.5 text-[12.5px] text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20",
                                 r#type: "text",
                                 "data-testid": "input-batch-save-dir",
+                                list: "adm-download-dir-history",
                                 value: "{target_dir}",
                                 oninput: move |evt| target_dir.set(evt.value()),
                             }
@@ -77,6 +80,11 @@ pub fn BatchSaveDirDialog(
                                 },
                                 IconFolderOpen { size: 13 }
                                 span { "{d.browse}" }
+                            }
+                            DownloadDirHistoryPicker {
+                                history: download_dir_history.clone(),
+                                on_pick: move |picked| target_dir.set(picked),
+                                testid: "btn-batch-save-dir-history",
                             }
                         }
                     }

@@ -306,6 +306,12 @@
   .w-screen {
     width: 100vw;
   }
+  .max-w-\[45\%\] {
+    max-width: 45%;
+  }
+  .max-w-full {
+    max-width: 100%;
+  }
   .min-w-0 {
     min-width: 0px;
   }
@@ -403,6 +409,9 @@
   }
   .overflow-hidden {
     overflow: hidden;
+  }
+  .overflow-x-hidden {
+    overflow-x: hidden;
   }
   .overflow-y-auto {
     overflow-y: auto;

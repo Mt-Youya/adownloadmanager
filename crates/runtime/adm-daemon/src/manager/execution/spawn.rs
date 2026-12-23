@@ -160,6 +160,7 @@ impl DownloadManager {
                 .await;
         }
 
+        let chosen_dir = save_dir_override.as_ref().map(|dir| dir.display().to_string());
         let mut filename = crate::manager::offers::sanitize_task_filename(&filename);
         let mut category_override = category_override;
         let task_id = Uuid::new_v4().to_string();
@@ -190,6 +191,9 @@ impl DownloadManager {
             Some(sub) => base_dir.join(sub),
             None => base_dir,
         };
+        if let Some(dir) = chosen_dir.as_deref() {
+            self.remember_download_dir(dir).await;
+        }
         let effective_policy = conflict_policy.unwrap_or(self.settings().await.conflict_policy);
         let temp_dir = self.temp_download_dir().await;
         let output_path = dir.join(&filename);

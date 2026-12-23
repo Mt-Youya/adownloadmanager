@@ -4,6 +4,7 @@ use std::path::Path;
 
 use super::helpers::{normalize_hex_accent, ACCENT_PRESETS, FONT_PRESETS};
 use super::LocalWindowPrefs;
+use crate::components::DownloadDirHistoryPicker;
 use crate::components::dialogs::update_modal::trigger_manual_update_check;
 use crate::format::format_local_timestamp;
 use crate::i18n::{tr, Language};
@@ -24,6 +25,7 @@ pub fn GeneralTab(
     let t = s.settings;
 
     let snap = draft.read().clone();
+    let download_dir_history = snap.download_dir_history.clone();
     let local = draft_local.read().clone();
     let ui_p = &snap.ui_preferences;
 
@@ -310,6 +312,7 @@ pub fn GeneralTab(
                             class: "{inp_flex} num",
                             r#type: "text",
                             "data-testid": "inp-default-download-dir",
+                            list: "adm-download-dir-history",
                             value: "{snap.download_dir}",
                             oninput: move |evt| draft.write().download_dir = evt.value(),
                         }
@@ -323,6 +326,11 @@ pub fn GeneralTab(
                                 }
                             },
                             "{t.btn_browse}"
+                        }
+                        DownloadDirHistoryPicker {
+                            history: download_dir_history.clone(),
+                            on_pick: move |picked| draft.write().download_dir = picked,
+                            testid: "btn-default-download-dir-history",
                         }
                     }
                 }

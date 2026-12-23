@@ -39,6 +39,7 @@ pub fn ShellRoot(state: Signal<DesktopState>, ipc: IpcHandle) -> Element {
     let accent = snap.ui.accent_color.trim().to_string();
     let font_family = snap.ui.font_family.trim().to_string();
     let font_size = snap.ui.font_size.clamp(11, 18);
+    let download_dir_history = snap.settings.download_dir_history.clone();
     drop(snap);
 
     let shell_class = if theme == ThemeMode::Dark {
@@ -123,6 +124,11 @@ pub fn ShellRoot(state: Signal<DesktopState>, ipc: IpcHandle) -> Element {
                     }
                 }
             },
+            datalist { id: "adm-download-dir-history",
+                for dir in download_dir_history.iter() {
+                    option { value: "{dir}" }
+                }
+            }
             ShellFrame { state, ipc: ipc.clone() }
             DialogHost { state, ipc: ipc.clone() }
             PowerCountdownModal { state, ipc }

@@ -180,31 +180,23 @@ impl DesktopTray {
     }
 }
 
-/// Generate a crisp 16x16 RGBA download-arrow icon in `b38CxuajQ` green so all 3 OSes work offline.
-pub fn build_tray_rgba() -> (Vec<u8>, u32, u32) {
-    const W: usize = 16;
-    const H: usize = 16;
-    let mut rgba = vec![0u8; W * H * 4];
-    for y in 0..H {
-        for x in 0..W {
-            let idx = (y * W + x) * 4;
-            let in_bg = (1..=14).contains(&x) && (1..=14).contains(&y);
-            let corner = (x == 1 || x == 14) && (y == 1 || y == 14);
-            let in_shaft = (x == 7 || x == 8) && (3..=9).contains(&y);
-            let in_head = (y == 8 && (5..=10).contains(&x))
-                || (y == 9 && (6..=9).contains(&x))
-                || (y == 10 && (7..=8).contains(&x));
-            let in_bar = y == 12 && (4..=11).contains(&x);
+/// Decode the official ADM brand PNG and resize it to a tray/window icon.
+pub fn brand_icon_rgba(size: u32) -> (Vec<u8>, u32, u32) {
+    let decoded = image::load_from_memory(include_bytes!("../../../packaging/icons/adm.png"))
+        .expect("valid embedded ADM PNG icon")
+        .to_rgba8();
+    let resized = image::imageops::resize(
+        &decoded,
+        size,
+        size,
+        image::imageops::FilterType::Lanczos3,
+    );
+    (resized.into_raw(), size, size)
+}
 
-            if in_shaft || in_head || in_bar {
-                rgba[idx..idx + 4].copy_from_slice(&[248, 253, 250, 255]);
-            } else if in_bg && !corner {
-                // b38CxuajQ primary green
-                rgba[idx..idx + 4].copy_from_slice(&[22, 163, 74, 255]);
-            }
-        }
-    }
-    (rgba, W as u32, H as u32)
+/// Tray icon uses the same brand artwork as the executable and shortcuts.
+pub fn build_tray_rgba() -> (Vec<u8>, u32, u32) {
+    brand_icon_rgba(32)
 }
 
 fn build_tray_icon() -> Option<Icon> {
@@ -212,19 +204,26 @@ fn build_tray_icon() -> Option<Icon> {
     Icon::from_rgba(rgba, w, h).ok()
 }
 
+pub fn build_window_icon() -> Option<dioxus::desktop::tao::window::Icon> {
+    let (rgba, w, h) = brand_icon_rgba(64);
+    dioxus::desktop::tao::window::Icon::from_rgba(rgba, w, h).ok()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn tray_icon_rgba_has_expected_dimensions_and_pixels() {
+    fn tray_icon_uses_official_brand_artwork() {
         let (rgba, w, h) = build_tray_rgba();
-        assert_eq!((w, h), (16, 16));
-        assert_eq!(rgba.len(), 16 * 16 * 4);
-        // Center shaft pixel should be white
-        let shaft = (5 * 16 + 7) * 4;
-        assert_eq!(&rgba[shaft..shaft + 4], &[248, 253, 250, 255]);
-        // Outer corner transparent
-        assert_eq!(rgba[3], 0);
+        assert_eq!((w, h), (32, 32));
+        assert_eq!(rgba.len(), 32 * 32 * 4);
+        let pixels: Vec<&[u8]> = rgba.chunks_exact(4).collect();
+        assert!(pixels.iter().any(|p| p[3] == 0), "rounded corners stay transparent");
+        assert!(
+            pixels.iter().any(|p| p[3] > 200 && p[0] > 180 && p[1] < 150 && p[2] < 120),
+            "official orange brand diamond is present"
+        );
+        assert!(build_window_icon().is_some());
     }
 }

@@ -3,6 +3,7 @@ use dioxus::prelude::*;
 use std::path::Path;
 
 use crate::app::IpcHandle;
+use crate::components::DownloadDirHistoryPicker;
 use crate::format::format_bytes;
 use crate::headers::build_request_headers;
 use crate::i18n::tr;
@@ -55,6 +56,7 @@ pub fn AddDownloadDialog(
     let snap = state.read();
     let lang = snap.ui.language;
     let url_history = snap.prefs.url_history.clone();
+    let download_dir_history = snap.settings.download_dir_history.clone();
     let categories = snap.categories.clone();
     let queues = snap.queues.clone();
     drop(snap);
@@ -165,6 +167,7 @@ pub fn AddDownloadDialog(
                                     class: "h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2.5 text-[12.5px] text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50",
                                     r#type: "text",
                                     "data-testid": "input-add-save-dir",
+                                    list: "adm-download-dir-history",
                                     value: "{save_dir_input}",
                                     oninput: move |evt| save_dir_input.set(evt.value()),
                                 }
@@ -179,6 +182,11 @@ pub fn AddDownloadDialog(
                                     },
                                     IconFolderOpen { size: 13 }
                                     span { "{d.browse}" }
+                                }
+                                DownloadDirHistoryPicker {
+                                    history: download_dir_history.clone(),
+                                    on_pick: move |picked| save_dir_input.set(picked),
+                                    testid: "btn-add-save-dir-history",
                                 }
                             }
                         }

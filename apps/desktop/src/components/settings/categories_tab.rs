@@ -4,6 +4,7 @@ use std::path::Path;
 
 use super::helpers::{format_list_comma, parse_extensions_list, parse_list_tokens};
 use crate::app::IpcHandle;
+use crate::components::DownloadDirHistoryPicker;
 use crate::i18n::tr;
 use crate::icons::{IconEdit, IconFolder, IconPlus, IconTrash};
 use crate::state::DesktopState;
@@ -18,6 +19,7 @@ pub fn CategoriesTab(
     let snap = state.read();
     let lang = snap.ui.language;
     let categories = snap.categories.clone();
+    let download_dir_history = snap.settings.download_dir_history.clone();
     drop(snap);
 
     let t = tr(lang).settings;
@@ -204,6 +206,7 @@ pub fn CategoriesTab(
                             class: "{inp_flex} num",
                             r#type: "text",
                             "data-testid": "inp-cat-save-dir",
+                            list: "adm-download-dir-history",
                             value: "{form_save_dir}",
                             oninput: move |evt| form_save_dir.set(evt.value()),
                         }
@@ -217,6 +220,11 @@ pub fn CategoriesTab(
                                 }
                             },
                             "{t.btn_browse}"
+                        }
+                        DownloadDirHistoryPicker {
+                            history: download_dir_history.clone(),
+                            on_pick: move |picked| form_save_dir.set(picked),
+                            testid: "btn-cat-save-dir-history",
                         }
                     }
                 }
