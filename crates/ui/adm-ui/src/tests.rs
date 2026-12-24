@@ -163,7 +163,7 @@ fn ssr_renders_official_workbench_segments_and_live_trace() {
     assert!(html.contains("sched  W1 bisected W3 at 65.5% (4 KiB)"));
     assert!(html.contains("data-platform=\"harmonyos_next\""));
     assert!(!html.contains("wb-btn-delete"));
-    assert!(html.contains("min-[1500px]:flex-row"));
+    assert!(html.contains("min-[1100px]:flex-row"));
 }
 
 #[test]
@@ -258,6 +258,48 @@ fn probe_bar_and_trace_card_keep_their_full_height_when_content_wraps() {
     assert!(trace.contains("min-w-0 wrap-break-word"));
 }
 
+#[test]
+fn media_trace_logs_are_readable_localized_and_displayed_in_full() {
+    let legacy = "media  stage=downloading (329/468 segs) (329/468 segments)";
+    assert_eq!(
+        crate::segments::format_trace_line(legacy, true),
+        "正在下载媒体分片：329 / 468（70.3%）"
+    );
+    assert_eq!(
+        crate::segments::format_trace_line(legacy, false),
+        "Downloading media segments: 329 / 468 (70.3%)"
+    );
+    assert_eq!(
+        crate::segments::format_trace_line("media  stage=remuxing (468/468 segments)", true),
+        "正在无损混流为 MP4"
+    );
+
+    let mut task = demo_workbench_tasks().remove(0);
+    task.trace_logs = (0..30)
+        .map(|idx| adm_ipc::TaskTraceEventDto {
+            ts_unix_ms: idx,
+            line: format!("media  stage=downloading ({idx}/30 segs) ({idx}/30 segments)"),
+        })
+        .collect();
+
+    let html = dioxus_ssr::render_element(rsx! {
+        TraceTerminalCard { task: task.clone(), zh_cn: true }
+    });
+    assert!(html.contains("运行日志"));
+    assert!(html.contains("共 30 条 · 全部显示"));
+    assert!(html.contains("正在下载媒体分片：0 / 30（0.0%）"));
+    assert!(html.contains("正在下载媒体分片：29 / 30（96.7%）"));
+    assert!(!html.contains("media  stage="));
+    assert!(!html.contains("segs)"));
+
+    let english = dioxus_ssr::render_element(rsx! {
+        TraceTerminalCard { task, zh_cn: false }
+    });
+    assert!(english.contains("Activity log"));
+    assert!(english.contains("30 entries · all shown"));
+    assert!(english.contains("Downloading media segments: 29 / 30 (96.7%)"));
+}
+
 #[component]
 fn WorkbenchDeleteHarness(with_delete: bool) -> Element {
     let on_delete_task = if with_delete {
@@ -283,7 +325,6 @@ fn WorkbenchDeleteHarness(with_delete: bool) -> Element {
             on_search: move |_| {},
             on_mobile_back: move |_| {},
             on_new_download: move |_| {},
-            on_open_inspector: None,
             on_switch_to_table: None,
             on_delete_task,
         }

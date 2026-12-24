@@ -30,17 +30,24 @@ pub fn ProbeCommandBar(task: TaskStatusDto) -> Element {
 }
 
 #[component]
-pub fn TraceTerminalCard(task: TaskStatusDto) -> Element {
-    let lines = derive_terminal_lines(&task);
+pub fn TraceTerminalCard(task: TaskStatusDto, #[props(default)] zh_cn: bool) -> Element {
+    let lines = derive_terminal_lines(&task, zh_cn);
+    let count = lines.len();
 
     rsx! {
         div {
             class: "flex shrink-0 flex-col gap-[6px] px-[14px] py-[13px] rounded-lg border border-terminal-border bg-[color-mix(in_oklch,var(--background)_82%,var(--terminal))] font-mono text-[12px] leading-[1.55] text-terminal-foreground min-h-[112px]",
             "data-testid": "wb-trace-terminal",
             "aria-label": "adm-daemon live trace",
+            div { class: "flex items-center justify-between gap-3 pb-1 mb-1 border-b border-terminal-border/70 text-[11px] text-terminal-muted",
+                span { class: "font-semibold tracking-wide", if zh_cn { "运行日志" } else { "Activity log" } }
+                span { class: "tabular-nums",
+                    if zh_cn { "共 {count} 条 · 全部显示" } else { "{count} entries · all shown" }
+                }
+            }
             for (idx, line) in lines.into_iter().enumerate() {
                 span { key: "trace-{idx}", class: "flex gap-2 items-baseline",
-                    b { class: "text-primary font-[650] select-none shrink-0", "$" }
+                    span { class: "text-status-success text-[10px] select-none shrink-0", "●" }
                     span { class: "min-w-0 wrap-break-word", "{line}" }
                 }
             }

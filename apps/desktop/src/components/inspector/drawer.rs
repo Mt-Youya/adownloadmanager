@@ -18,7 +18,11 @@ use crate::state::{
 use crate::window_ops::write_clipboard_text;
 
 #[component]
-pub fn InspectorDrawer(mut state: Signal<DesktopState>, ipc: IpcHandle) -> Element {
+pub fn InspectorDrawer(
+    mut state: Signal<DesktopState>,
+    ipc: IpcHandle,
+    #[props(default)] embedded: bool,
+) -> Element {
     let mut tracked_id = use_signal(String::new);
     let mut limit_enabled = use_signal(|| false);
     let mut limit_kbps_input = use_signal(|| "512".to_string());
@@ -58,7 +62,9 @@ pub fn InspectorDrawer(mut state: Signal<DesktopState>, ipc: IpcHandle) -> Eleme
         }
     }
 
-    let drawer_class = if is_open {
+    let drawer_class = if embedded {
+        "adm-inspector-drawer is-open w-full min-h-0 flex flex-col outline-none"
+    } else if is_open {
         "adm-inspector-drawer is-open w-[376px] max-[980px]:w-[312px] opacity-100 shrink-0 overflow-hidden flex flex-col bg-sidebar border-l border-border translate-x-0 transition-all duration-200 outline-none"
     } else {
         "adm-inspector-drawer w-0 opacity-0 shrink-0 overflow-hidden flex flex-col bg-sidebar border-l-0 border-border translate-x-[14px] transition-all duration-200 outline-none"
@@ -119,33 +125,36 @@ pub fn InspectorDrawer(mut state: Signal<DesktopState>, ipc: IpcHandle) -> Eleme
             "data-task-id": "{tid}",
             tabindex: "0",
             onkeydown: move |evt| {
-                if evt.key() == Key::Escape {
+                if !embedded && evt.key() == Key::Escape {
                     evt.stop_propagation();
                     state.write().active_inspector_id = None;
                 }
             },
 
             // Header
-            div { class: "shrink-0 px-3.5 py-3 border-b border-border flex items-start justify-between gap-2.5 bg-card",
-                div { class: "min-w-0 flex-1 flex flex-col gap-1",
-                    div { class: "text-[13.5px] font-semibold truncate", title: "{task.filename}", "{task.filename}" }
-                    div { class: "flex items-center gap-[7px] min-w-0",
-                        span { class: "inline-flex items-center gap-[5px] h-[22px] px-2 rounded-full text-[11.5px] font-semibold bg-accent-soft text-status-success", "{status_label}" }
-                        if !host.is_empty() {
-                            span { class: "text-[11px] text-muted-foreground truncate", "{host}" }
+            if !embedded {
+                div { class: "shrink-0 px-3.5 py-3 border-b border-border flex items-start justify-between gap-2.5 bg-card",
+                    div { class: "min-w-0 flex-1 flex flex-col gap-1",
+                        div { class: "text-[13.5px] font-semibold truncate", title: "{task.filename}", "{task.filename}" }
+                        div { class: "flex items-center gap-[7px] min-w-0",
+                            span { class: "inline-flex items-center gap-[5px] h-[22px] px-2 rounded-full text-[11.5px] font-semibold bg-accent-soft text-status-success", "{status_label}" }
+                            if !host.is_empty() {
+                                span { class: "text-[11px] text-muted-foreground truncate", "{host}" }
+                            }
                         }
                     }
-                }
-                button {
-                    class: "inline-flex items-center justify-center w-8 h-8 p-0 rounded-(--radius) border border-border bg-card text-foreground hover:bg-accent transition-colors",
-                    title: "{insp.close}",
-                    "data-testid": "btn-close-inspector",
-                    onclick: move |_| state.write().active_inspector_id = None,
-                    IconX { size: 15 }
+                    button {
+                        class: "inline-flex items-center justify-center w-8 h-8 p-0 rounded-(--radius) border border-border bg-card text-foreground hover:bg-accent transition-colors",
+                        title: "{insp.close}",
+                        "data-testid": "btn-close-inspector",
+                        onclick: move |_| state.write().active_inspector_id = None,
+                        IconX { size: 15 }
+                    }
                 }
             }
 
-            div { class: "flex-1 min-h-0 overflow-y-auto p-3 flex flex-col gap-2.5",
+            div {
+                class: if embedded { "flex flex-col gap-2.5" } else { "flex-1 min-h-0 overflow-y-auto p-3 flex flex-col gap-2.5" },
                 // Live Recording Control Banner
                 if is_live {
                     section { class: "px-[11px] py-2.5 rounded-(--radius) border border-status-danger/40 bg-danger-soft flex flex-col gap-2", "data-testid": "inspector-live-recording",

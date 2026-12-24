@@ -105,7 +105,6 @@ pub fn MobileShellRoot(mut state: Signal<WorkbenchAppState>, ipc: TransportHandl
                             on_new_download: move |_| {
                                 state.write().active_tab = MobileTab::Add;
                             },
-                            on_open_inspector: None,
                             on_switch_to_table: None,
                             on_delete_task: None,
                         }

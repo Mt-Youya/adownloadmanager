@@ -345,6 +345,30 @@ fn ssr_renders_inspector_segments_connections_checksum_zip_live_and_conflict() {
 }
 
 #[test]
+fn workbench_embeds_inspector_as_a_right_column_below_the_shared_task_header() {
+    let mut st = fixture_state(Language::ZhCn);
+    st.select_single("t-zip");
+    let html = render_shell(st.clone());
+
+    assert!(!html.contains("adm-modal-backdrop"));
+    assert!(!html.contains("inspector-modal"));
+    assert!(!html.contains(r#"data-testid="wb-btn-inspect""#));
+    assert!(!html.contains(r#"data-testid="btn-close-inspector""#));
+
+    let pane = html.find(r#"data-testid="wb-inspector-pane""#).unwrap();
+    let probe = html.find(r#"data-testid="wb-probe-bar""#).unwrap();
+    let aside = html.find(r#"data-testid="wb-detail-aside""#).unwrap();
+    let segments = html.find(r#"data-testid="inspector-segment-bar""#).unwrap();
+    assert!(pane < probe && probe < aside && aside < segments);
+    assert!(html.contains("adm-inspector-drawer is-open w-full min-h-0"));
+
+    st.ui.task_view_mode = crate::prefs::TaskViewMode::Table;
+    let table_html = render_shell(st);
+    assert!(!table_html.contains(r#"data-testid="wb-detail-aside""#));
+    assert!(table_html.contains(r#"data-testid="btn-close-inspector""#));
+}
+
+#[test]
 fn ssr_renders_all_task_dialogs_and_duplicate_modal_bilingually() {
     for (lang, add_title, media_title, prop_title, clip_title, del_check, dup_title) in [
         (

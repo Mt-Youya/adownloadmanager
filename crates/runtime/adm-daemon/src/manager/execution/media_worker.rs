@@ -121,11 +121,18 @@ impl DownloadManager {
                         };
                         entry.status.protocol_label = Some(proto.to_string());
                     }
-                    if ev.stage != last_stage {
-                        last_stage = ev.stage.clone();
+                    // Segment counts change on every tick. Log only phase transitions so the
+                    // activity feed stays readable instead of filling with duplicate progress.
+                    let trace_phase = if ev.stage.starts_with("downloading (") {
+                        "downloading"
+                    } else {
+                        ev.stage.as_str()
+                    };
+                    if trace_phase != last_stage {
+                        last_stage = trace_phase.to_string();
                         let line = format!(
                             "media  stage={} ({}/{} segments)",
-                            ev.stage, ev.downloaded_segments, ev.total_segments
+                            trace_phase, ev.downloaded_segments, ev.total_segments
                         );
                         let event = TaskTraceEventDto {
                             ts_unix_ms: unix_now().saturating_mul(1000),

@@ -32,6 +32,7 @@ pub fn ShellFrame(mut state: Signal<DesktopState>, ipc: IpcHandle) -> Element {
     let visible_tasks: Vec<_> = snap.visible_tasks().into_iter().cloned().collect();
     let visible_count = visible_tasks.len();
     let selected_count = snap.selected_ids.len();
+    let has_active_inspector = snap.active_inspector_id.is_some();
     let active_task_id = snap
         .active_inspector_id
         .clone()
@@ -58,6 +59,13 @@ pub fn ShellFrame(mut state: Signal<DesktopState>, ipc: IpcHandle) -> Element {
     drop(snap);
 
     let s = tr(lang);
+    let workbench_aside = if has_active_inspector {
+        Some(rsx! {
+            InspectorDrawer { state, ipc: ipc.clone(), embedded: true }
+        })
+    } else {
+        None
+    };
 
     rsx! {
         TopBar { state, ipc: ipc.clone() }
@@ -138,9 +146,6 @@ pub fn ShellFrame(mut state: Signal<DesktopState>, ipc: IpcHandle) -> Element {
                                                 initial_url: None,
                                             });
                                         },
-                                        on_open_inspector: Some(EventHandler::new(move |tid: String| {
-                                            state.write().select_single(&tid);
-                                        })),
                                         on_switch_to_table: Some(EventHandler::new(move |_| {
                                             let prefs = {
                                                 let mut st = state.write();
@@ -154,8 +159,8 @@ pub fn ShellFrame(mut state: Signal<DesktopState>, ipc: IpcHandle) -> Element {
                                                 task_ids: vec![tid],
                                             });
                                         })),
+                                        detail_aside: workbench_aside,
                                     }
-                                    InspectorDrawer { state, ipc: ipc.clone() }
                                 }
                             }
                         }

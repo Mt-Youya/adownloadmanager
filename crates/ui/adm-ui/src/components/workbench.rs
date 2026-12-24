@@ -34,9 +34,10 @@ pub fn WorkbenchPanel(
     on_search: EventHandler<String>,
     on_mobile_back: EventHandler<()>,
     on_new_download: EventHandler<()>,
-    on_open_inspector: Option<EventHandler<String>>,
     on_switch_to_table: Option<EventHandler<()>>,
     on_delete_task: Option<EventHandler<String>>,
+    #[props(default)]
+    detail_aside: Option<Element>,
 ) -> Element {
     let active_task = selected_id
         .as_deref()
@@ -145,7 +146,6 @@ pub fn WorkbenchPanel(
                             let tid_toggle = tid.clone();
                             let tid_open = tid.clone();
                             let tid_redl = tid.clone();
-                            let tid_insp = tid.clone();
                             let tid_delete = tid.clone();
                             let is_active = is_active_task_status(&task.status);
                             let is_done = is_done_status(&task.status);
@@ -161,17 +161,16 @@ pub fn WorkbenchPanel(
 
                             rsx! {
                                 div {
-                                    class: "flex-1 min-w-0 min-h-0 overflow-y-auto p-[clamp(14px,1.5vw,24px)] flex flex-col gap-4 max-[960px]:group-data-[mobile-detail=false]:hidden",
+                                    class: "flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden max-[960px]:group-data-[mobile-detail=false]:hidden",
                                     "data-testid": "wb-inspector-pane",
-                                    button {
-                                        r#type: "button",
-                                        class: "{WB_MOBILE_BACK}",
-                                        "data-testid": "wb-mobile-back",
-                                        onclick: move |_| on_mobile_back.call(()),
-                                        if zh_cn { "← 返回队列" } else { "← Queue" }
-                                    }
-
-                                    div { class: "flex flex-col gap-3 min-[1500px]:flex-row min-[1500px]:items-start min-[1500px]:justify-between",
+                                    div { class: "shrink-0 px-[clamp(14px,1.5vw,24px)] pt-[clamp(14px,1.5vw,24px)] pb-3 flex flex-col gap-3 min-[1100px]:flex-row min-[1100px]:items-start min-[1100px]:justify-between",
+                                        button {
+                                            r#type: "button",
+                                            class: "{WB_MOBILE_BACK}",
+                                            "data-testid": "wb-mobile-back",
+                                            onclick: move |_| on_mobile_back.call(()),
+                                            if zh_cn { "← 返回队列" } else { "← Queue" }
+                                        }
                                         div { class: "min-w-0 flex-1 flex flex-col gap-1",
                                             div {
                                                 class: "text-[16px] font-[650] tracking-[-0.015em] text-foreground truncate",
@@ -185,21 +184,6 @@ pub fn WorkbenchPanel(
                                             }
                                         }
                                         div { class: "inline-flex flex-wrap items-center gap-2",
-                                            if let Some(ref open_insp) = on_open_inspector {
-                                                {
-                                                    let cb = *open_insp;
-                                                    let lbl = if zh_cn { "检查详情" } else { "Inspect segments" };
-                                                    rsx! {
-                                                        button {
-                                                            r#type: "button",
-                                                            class: "{WB_BTN_PRIMARY}",
-                                                            "data-testid": "wb-btn-inspect",
-                                                            onclick: move |_| cb.call(tid_insp.clone()),
-                                                            "{lbl}"
-                                                        }
-                                                    }
-                                                }
-                                            }
                                             if let Some(ref delete_task) = on_delete_task {
                                                 {
                                                     let cb = *delete_task;
@@ -264,10 +248,20 @@ pub fn WorkbenchPanel(
                                             }
                                         }
                                     }
-
-                                    ProbeCommandBar { task: task.clone() }
-                                    SegmentStripPanel { task: task.clone(), zh_cn }
-                                    TraceTerminalCard { task: task.clone() }
+                                    div { class: "flex-1 min-h-0 flex flex-col gap-4 overflow-hidden px-[clamp(14px,1.5vw,24px)] pb-[clamp(14px,1.5vw,24px)] min-[1100px]:flex-row",
+                                        div { class: "flex-1 min-w-0 min-h-0 overflow-y-auto flex flex-col gap-4 pb-2 pr-1",
+                                            ProbeCommandBar { task: task.clone() }
+                                            SegmentStripPanel { task: task.clone(), zh_cn }
+                                            TraceTerminalCard { task: task.clone(), zh_cn }
+                                        }
+                                        if let Some(aside) = detail_aside {
+                                            div {
+                                                class: "w-full min-h-0 shrink-0 overflow-y-auto pb-2 min-[1100px]:w-[360px] min-[1100px]:border-l min-[1100px]:border-border min-[1100px]:pl-4 max-[1100px]:max-h-[420px]",
+                                                "data-testid": "wb-detail-aside",
+                                                {aside}
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }

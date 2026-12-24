@@ -217,43 +217,142 @@ pub fn derive_bisect_summary(
     (left, right.to_string())
 }
 
+/// Turn stored daemon trace entries into readable progress messages without hiding any entries.
+pub fn format_trace_line(line: &str, zh: bool) -> String {
+    let Some(rest) = line.trim().strip_prefix("media") else {
+        return line.to_string();
+    };
+    let Some(rest) = rest.trim_start().strip_prefix("stage=") else {
+        return line.to_string();
+    };
+    let phase = rest
+        .split(|c: char| c.is_whitespace() || c == '(')
+        .next()
+        .unwrap_or("");
+    let counts = parse_progress_fraction(rest);
+    match phase {
+        "downloading" => match counts {
+            Some((done, total)) if total > 0 => {
+                let pct = (done as f64 / total as f64 * 100.0).min(100.0);
+                if zh {
+                    format!("正在下载媒体分片：{done} / {total}（{pct:.1}%）")
+                } else {
+                    format!("Downloading media segments: {done} / {total} ({pct:.1}%)")
+                }
+            }
+            _ => {
+                if zh {
+                    "正在下载媒体分片".to_string()
+                } else {
+                    "Downloading media segments".to_string()
+                }
+            }
+        },
+        "remuxing" => {
+            if zh {
+                "正在无损混流为 MP4".to_string()
+            } else {
+                "Remuxing to MP4 without re-encoding".to_string()
+            }
+        }
+        "completed" => {
+            if zh {
+                "媒体下载与混流已完成".to_string()
+            } else {
+                "Media download and remux completed".to_string()
+            }
+        }
+        _ if rest.starts_with("downloading video") => {
+            if zh {
+                "正在下载视频与音频流".to_string()
+            } else {
+                "Downloading video and audio streams".to_string()
+            }
+        }
+        _ => line.to_string(),
+    }
+}
+
+fn parse_progress_fraction(text: &str) -> Option<(u64, u64)> {
+    let start = text.find(|c: char| c.is_ascii_digit())?;
+    let tail = &text[start..];
+    let slash = tail.find('/')?;
+    let done = tail[..slash].parse().ok()?;
+    let rest = &tail[slash + 1..];
+    let end = rest
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(rest.len());
+    let total = rest[..end].parse().ok()?;
+    Some((done, total))
+}
+
 /// Derive live trace lines for the bottom terminal card (real daemon trace logs with clean fallbacks).
-pub fn derive_terminal_lines(task: &TaskStatusDto) -> Vec<String> {
+pub fn derive_terminal_lines(task: &TaskStatusDto, zh: bool) -> Vec<String> {
     if !task.trace_logs.is_empty() {
         return task
             .trace_logs
             .iter()
-            .rev()
-            .take(8)
-            .rev()
-            .map(|e| e.line.clone())
+            .map(|e| format_trace_line(&e.line, zh))
             .collect();
     }
     let mut lines = Vec::new();
     if let Some(ref probe) = task.probe_summary {
-        lines.push(format!("probe  GET bytes=0-0 -> {probe}"));
+        if zh {
+            lines.push(format!("探测结果：{probe}"));
+        } else {
+            lines.push(format!("Probe result: {probe}"));
+        }
     } else {
-        lines.push(format!(
-            "probe  target {} ({})",
-            crate::format::display_host(&task.url),
-            crate::format::derive_protocol_summary(task)
-        ));
+        let target = crate::format::display_host(&task.url);
+        let protocol = crate::format::derive_protocol_summary(task);
+        if zh {
+            lines.push(format!("下载目标：{target} · {protocol}"));
+        } else {
+            lines.push(format!("Download target: {target} · {protocol}"));
+        }
     }
     if task.total_splits > 0 {
-        lines.push(format!(
-            "sched  dynamic work-stealing active ({} splits, 4 KiB aligned)",
-            task.total_splits
-        ));
+        if zh {
+            lines.push(format!(
+                "已启用动态多线程分片：共 {} 个分片，按 4 KiB 对齐",
+                task.total_splits
+            ));
+        } else {
+            lines.push(format!(
+                "Dynamic multi-threaded segmenting enabled: {} splits, 4 KiB aligned",
+                task.total_splits
+            ));
+        }
     }
     if let Some(ref actual) = task.actual_checksum {
-        lines.push(format!("hash   verified {actual}"));
+        if zh {
+            lines.push(format!("校验通过：{actual}"));
+        } else {
+            lines.push(format!("Checksum verified: {actual}"));
+        }
     } else if task.expected_checksum.is_some() {
-        lines.push("hash   streaming SHA-256 armed".to_string());
+        lines.push(if zh {
+            "已启用流式 SHA-256 校验".to_string()
+        } else {
+            "Streaming SHA-256 verification enabled".to_string()
+        });
     }
-    lines.push(format!(
-        "store  {} · {} bytes persisted",
-        task.status, task.downloaded_bytes
-    ));
+    let status_label = if crate::format::is_failed_status(&task.status) {
+        if zh { "失败" } else { "Failed" }.to_string()
+    } else {
+        crate::format::derive_status_label(task, zh)
+    };
+    if zh {
+        lines.push(format!(
+            "当前状态：{status_label} · 已保存 {} 字节",
+            task.downloaded_bytes
+        ));
+    } else {
+        lines.push(format!(
+            "Current status: {status_label} · {} bytes saved",
+            task.downloaded_bytes
+        ));
+    }
     lines
 }
 
