@@ -4,7 +4,10 @@ use adm_ipc::{MessageBody, SegmentDto, TaskStatusDto, TaskTraceEventDto, TaskTra
 use dioxus::prelude::*;
 
 use crate::format::derive_rate_badge;
-use crate::{MobileShellRoot, TaskQueueColumn, TransportHandle, WorkbenchAppState, WorkbenchPanel};
+use crate::{
+    MobileShellRoot, ProbeCommandBar, TaskQueueColumn, TraceTerminalCard, TransportHandle,
+    WorkbenchAppState, WorkbenchPanel,
+};
 
 #[derive(Clone)]
 struct Seed(WorkbenchAppState);
@@ -222,6 +225,37 @@ fn remuxing_task_shows_muxing_instead_of_a_frozen_percentage() {
         derive_rate_badge(&task, false),
         ("Remuxing".to_string(), false)
     );
+}
+
+#[test]
+fn probe_bar_and_trace_card_keep_their_full_height_when_content_wraps() {
+    let mut task = demo_workbench_tasks().remove(0);
+    task.probe_summary = Some(
+        "media stage=downloading (187/468 segs) 一个很长很长需要自动换行的中文任务文件名.mp4"
+            .into(),
+    );
+    task.trace_logs = (0..30)
+        .map(|idx| adm_ipc::TaskTraceEventDto {
+            ts_unix_ms: idx,
+            line: format!("media stage=downloading ({idx}/468 segs) (long wrapped detail)"),
+        })
+        .collect();
+
+    let probe = dioxus_ssr::render_element(rsx! {
+        ProbeCommandBar { task: task.clone() }
+    });
+    assert!(probe.contains(r#"data-testid="wb-probe-bar""#));
+    assert!(probe.contains("shrink-0"));
+    assert!(probe.contains("items-start"));
+    assert!(probe.contains("wrap-break-word"));
+    assert!(!probe.contains("overflow-hidden"));
+
+    let trace = dioxus_ssr::render_element(rsx! {
+        TraceTerminalCard { task }
+    });
+    assert!(trace.contains(r#"data-testid="wb-trace-terminal""#));
+    assert!(trace.contains("flex shrink-0 flex-col"));
+    assert!(trace.contains("min-w-0 wrap-break-word"));
 }
 
 #[component]
