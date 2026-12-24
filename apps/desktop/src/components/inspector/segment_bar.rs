@@ -13,6 +13,7 @@ pub struct SegmentVisual {
     pub filled_pct: f64,
     pub is_active: bool,
     pub is_done: bool,
+    pub compact: bool,
     pub label: String,
 }
 
@@ -24,33 +25,53 @@ pub fn compute_segment_visuals(
     if segments.is_empty() {
         return Vec::new();
     }
-    let span = total_bytes
-        .filter(|&t| t > 0)
-        .unwrap_or_else(|| {
-            segments
-                .iter()
-                .map(|s| s.end.saturating_add(1))
-                .max()
-                .unwrap_or(1)
-        })
-        .max(1) as f64;
+    let raw_max_end = segments.iter().map(|s| s.end).max().unwrap_or(1);
+    let inclusive_max_end = segments
+        .iter()
+        .map(|s| s.end.saturating_add(1))
+        .max()
+        .unwrap_or(1);
+    // HLS/DASH progress events describe one-byte slots whose offsets are just
+    // zero-based segment indices, while `total_bytes` is the real media size.
+    // Treat those slots as equal-width items instead of bytes on a huge timeline.
+    let indexed = total_bytes.is_some_and(|t| t > raw_max_end)
+        && segments
+            .iter()
+            .all(|s| s.end.saturating_sub(s.start) == 1);
+    let span = if indexed {
+        raw_max_end
+    } else {
+        total_bytes.filter(|&t| t > 0).unwrap_or(inclusive_max_end)
+    }
+    .max(1) as f64;
+    let min_width = if indexed { 0.0 } else { 0.4 };
 
     segments
         .iter()
         .map(|seg| {
-            let seg_len = seg.end.saturating_sub(seg.start).saturating_add(1);
-            let done_len = seg.current.saturating_sub(seg.start).min(seg_len);
+            let raw_len = seg.end.saturating_sub(seg.start).saturating_add(1);
+            let raw_done = seg.current.saturating_sub(seg.start).min(raw_len);
+            let lower = seg.state.to_ascii_lowercase();
+            let is_done = lower.contains("done")
+                || lower.contains("complete")
+                || raw_done >= raw_len;
+            let is_active = !is_done
+                && (lower.contains("active")
+                    || lower.contains("download")
+                    || lower.contains("receiv"));
+            let (seg_len, done_len) = if indexed {
+                (1, if is_done || is_active { 1 } else { 0 })
+            } else {
+                (raw_len, raw_done)
+            };
             let left_pct = ((seg.start as f64 / span) * 100.0).clamp(0.0, 100.0);
-            let total_pct = ((seg_len as f64 / span) * 100.0).clamp(0.4, 100.0 - left_pct);
+            let total_pct =
+                ((seg_len as f64 / span) * 100.0).clamp(min_width, 100.0 - left_pct);
             let filled_pct = if seg_len == 0 {
                 100.0
             } else {
                 ((done_len as f64 / seg_len as f64) * 100.0).clamp(0.0, 100.0)
             };
-            let lower = seg.state.to_ascii_lowercase();
-            let is_done = lower.contains("done") || lower.contains("complete") || done_len >= seg_len;
-            let is_active = !is_done
-                && (lower.contains("active") || lower.contains("download") || lower.contains("receiv"));
             SegmentVisual {
                 id: seg.id,
                 left_pct,
@@ -58,6 +79,7 @@ pub fn compute_segment_visuals(
                 filled_pct,
                 is_active,
                 is_done,
+                compact: indexed,
                 label: format!("#{} {}–{}", seg.id, format_bytes(seg.start), format_bytes(seg.end)),
             }
         })
@@ -105,10 +127,15 @@ pub fn render_segment_bar(task: &TaskStatusDto, lang: Language) -> Element {
                             let left = format!("{:.3}%", seg.left_pct);
                             let width = format!("{:.3}%", seg.total_pct);
                             let fill_w = format!("{:.2}%", seg.filled_pct);
+                            let slot_cls = if seg.compact {
+                                "absolute top-0 bottom-0 overflow-hidden"
+                            } else {
+                                "absolute top-0 bottom-0 overflow-hidden border-r border-background/70"
+                            };
                             rsx! {
                                 div {
                                     key: "seg-{seg.id}",
-                                    class: "absolute top-0 bottom-0 overflow-hidden border-r border-background/70",
+                                    class: "{slot_cls}",
                                     style: "left: {left}; width: {width};",
                                     title: "{seg.label}",
                                     div {
@@ -172,7 +199,36 @@ mod tests {
         assert!((visuals[0].left_pct - 0.0).abs() < 0.01);
         assert!((visuals[0].total_pct - 50.0).abs() < 0.01);
         assert!(visuals[1].is_active);
+        assert!(!visuals[1].compact);
         assert!((visuals[1].left_pct - 50.0).abs() < 0.01);
         assert!((visuals[1].filled_pct - 50.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn media_segment_indices_fill_the_bar_using_real_media_size_as_context() {
+        let segments: Vec<SegmentDto> = (0..100)
+            .map(|idx| SegmentDto {
+                id: idx + 1,
+                start: idx,
+                current: if idx < 20 { idx + 1 } else { idx },
+                end: idx + 1,
+                state: if idx < 15 { "completed" } else if idx < 20 { "active" } else { "pending" }
+                    .into(),
+                detail_state: String::new(),
+                downloaded_bytes: if idx < 15 { 1 } else { 0 },
+                speed_bps: 0,
+                stolen_from: None,
+                worker_id: None,
+            })
+            .collect();
+
+        let visuals = compute_segment_visuals(&segments, Some(2_678_952_732));
+
+        assert!((visuals[0].left_pct - 0.0).abs() < 0.01);
+        assert!((visuals[0].total_pct - 1.0).abs() < 0.01);
+        assert!(visuals[0].compact);
+        assert!((visuals[19].left_pct - 19.0).abs() < 0.01);
+        assert!((visuals[19].total_pct - 1.0).abs() < 0.01);
+        assert!(visuals[20].filled_pct.abs() < 0.01);
     }
 }

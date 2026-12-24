@@ -56,6 +56,7 @@ pub struct WorkbenchSegmentSlice {
     pub tone: SegmentTone,
     pub is_active: bool,
     pub is_done: bool,
+    pub compact: bool,
     pub stolen_from: Option<u64>,
 }
 
@@ -68,17 +69,20 @@ pub fn derive_workbench_segments(task: &TaskStatusDto) -> Vec<WorkbenchSegmentSl
     let mut ordered: Vec<&SegmentDto> = task.segments.iter().collect();
     ordered.sort_by_key(|s| (s.start, s.id));
 
-    let span = task
-        .total_bytes
-        .filter(|&t| t > 0)
-        .unwrap_or_else(|| {
-            ordered
-                .iter()
-                .map(|s| s.end)
-                .max()
-                .unwrap_or(1)
-        })
-        .max(1) as f64;
+    let max_end = ordered.iter().map(|s| s.end).max().unwrap_or(1);
+    // Media pipelines report per-segment progress as one-byte slots indexed
+    // from zero. Their `total_bytes` belongs to the whole media file, not the
+    // slot timeline, so lay them out by segment index rather than by byte size.
+    let indexed = task.total_bytes.is_some_and(|t| t > max_end)
+        && ordered
+            .iter()
+            .all(|s| s.end.saturating_sub(s.start) == 1);
+    let span = if indexed {
+        max_end
+    } else {
+        task.total_bytes.filter(|&t| t > 0).unwrap_or(max_end)
+    }
+    .max(1) as f64;
 
     // Average speed across active segments to highlight slow tails (warn tone) dynamically.
     let active_speeds: Vec<u64> = ordered
@@ -100,15 +104,16 @@ pub fn derive_workbench_segments(task: &TaskStatusDto) -> Vec<WorkbenchSegmentSl
             let done_len = seg.current.saturating_sub(seg.start).min(seg_len);
             let start_pct = ((seg.start as f64 / span) * 100.0).clamp(0.0, 100.0);
             let end_pct = ((seg.end as f64 / span) * 100.0).clamp(start_pct, 100.0);
-            let width_pct = (end_pct - start_pct).max(1.2);
+            let width_pct = (end_pct - start_pct).max(if indexed { 0.0 } else { 1.2 });
             let filled_ratio_pct = if seg_len == 0 {
                 if is_segment_done(seg) { 100.0 } else { 0.0 }
             } else {
                 ((done_len as f64 / seg_len as f64) * 100.0).clamp(0.0, 100.0)
             };
 
-            let is_done = is_segment_done(seg) || filled_ratio_pct >= 99.95;
-            let is_active = !is_done && is_segment_active(seg);
+            let active_state = is_segment_active(seg);
+            let is_done = is_segment_done(seg) || (!active_state && filled_ratio_pct >= 99.95);
+            let is_active = !is_done && active_state;
             let is_stolen = seg.stolen_from.is_some();
             let is_slow_tail = is_active
                 && !is_stolen
@@ -152,6 +157,7 @@ pub fn derive_workbench_segments(task: &TaskStatusDto) -> Vec<WorkbenchSegmentSl
                 tone,
                 is_active,
                 is_done,
+                compact: indexed,
                 stolen_from: seg.stolen_from,
             }
         })
@@ -271,12 +277,16 @@ fn synthesize_fallback_slice(task: &TaskStatusDto) -> Vec<WorkbenchSegmentSlice>
         tone: SegmentTone::Ok,
         is_active,
         is_done,
+        compact: false,
         stolen_from: None,
     }]
 }
 
 fn is_segment_done(seg: &SegmentDto) -> bool {
     let lower = seg.state.to_ascii_lowercase();
+    if lower.contains("active") || lower.contains("download") || lower.contains("receiv") {
+        return false;
+    }
     lower.contains("done") || lower.contains("complete") || (seg.end > seg.start && seg.current >= seg.end)
 }
 
@@ -359,8 +369,49 @@ mod tests {
         assert_eq!(slices[2].tone, SegmentTone::Steal);
         assert_eq!(slices[2].short_label, "W1*");
         assert_eq!(slices[2].card_title, "W1→Steal");
+        assert!(!slices[0].compact);
 
         let (summary, _) = derive_bisect_summary(&task, &slices, false);
         assert!(summary.contains("W1 bisected S3 tail at 65.5%"));
+    }
+
+    #[test]
+    fn media_segment_indices_use_slot_geometry_without_marking_active_slots_done() {
+        let mut task = sample_task(
+            (0..100)
+                .map(|idx| SegmentDto {
+                    id: idx + 1,
+                    start: idx,
+                    current: if idx < 20 { idx + 1 } else { idx },
+                    end: idx + 1,
+                    state: if idx < 15 {
+                        "completed"
+                    } else if idx < 20 {
+                        "active"
+                    } else {
+                        "pending"
+                    }
+                    .into(),
+                    detail_state: String::new(),
+                    downloaded_bytes: if idx < 15 { 1 } else { 0 },
+                    speed_bps: 0,
+                    stolen_from: None,
+                    worker_id: None,
+                })
+                .collect(),
+        );
+        task.total_bytes = Some(2_678_952_732);
+
+        let slices = derive_workbench_segments(&task);
+
+        assert!((slices[0].width_pct - 1.0).abs() < 0.01);
+        assert!(slices[0].compact);
+        assert!((slices[19].start_pct - 19.0).abs() < 0.01);
+        assert!((slices[19].end_pct - 20.0).abs() < 0.01);
+        assert!(slices[19].is_active);
+        assert!(!slices[19].is_done);
+        assert!(slices[14].is_done);
+        assert!(!slices[20].is_active);
+        assert!(slices[20].filled_ratio_pct.abs() < 0.01);
     }
 }

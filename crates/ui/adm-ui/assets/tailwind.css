@@ -360,9 +360,6 @@
   .items-center {
     align-items: center;
   }
-  .items-start {
-    align-items: flex-start;
-  }
   .justify-between {
     justify-content: space-between;
   }
@@ -898,6 +895,17 @@
     }
     :is(:where(.group)[data-mobile-detail="true"] .max-\[960px\]\:group-data-\[mobile-detail\=true\]\:inline-flex) {
       display: inline-flex;
+    }
+  }
+  @media (width >= 1500px) {
+    .min-\[1500px\]\:flex-row {
+      flex-direction: row;
+    }
+    .min-\[1500px\]\:items-start {
+      align-items: flex-start;
+    }
+    .min-\[1500px\]\:justify-between {
+      justify-content: space-between;
     }
   }
 }

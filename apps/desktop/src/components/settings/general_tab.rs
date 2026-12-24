@@ -312,7 +312,6 @@ pub fn GeneralTab(
                             class: "{inp_flex} num",
                             r#type: "text",
                             "data-testid": "inp-default-download-dir",
-                            list: "adm-download-dir-history",
                             value: "{snap.download_dir}",
                             oninput: move |evt| draft.write().download_dir = evt.value(),
                         }

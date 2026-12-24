@@ -160,6 +160,7 @@ fn ssr_renders_official_workbench_segments_and_live_trace() {
     assert!(html.contains("sched  W1 bisected W3 at 65.5% (4 KiB)"));
     assert!(html.contains("data-platform=\"harmonyos_next\""));
     assert!(!html.contains("wb-btn-delete"));
+    assert!(html.contains("min-[1500px]:flex-row"));
 }
 
 #[test]

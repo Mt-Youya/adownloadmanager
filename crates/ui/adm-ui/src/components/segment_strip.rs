@@ -31,10 +31,15 @@ pub fn SegmentStripPanel(task: TaskStatusDto, zh_cn: bool) -> Element {
                             "{} · {} ({:.1}%–{:.1}%)",
                             seg.card_title, seg.speed_label, seg.start_pct, seg.end_pct
                         );
+                        let slot_cls = if seg.compact {
+                            "relative h-full flex items-center justify-center overflow-hidden transition-[width] duration-260 ease-out"
+                        } else {
+                            "relative h-full flex items-center justify-center border-r border-terminal last:border-r-0 overflow-hidden transition-[width] duration-260 ease-out"
+                        };
                         rsx! {
                             div {
                                 key: "wb-seg-{seg.id}",
-                                class: "relative h-full flex items-center justify-center border-r border-terminal last:border-r-0 overflow-hidden transition-[width] duration-260 ease-out",
+                                class: "{slot_cls}",
                                 style: "{width_style}",
                                 title: "{title}",
                                 div { class: "{fill_cls}", style: "{fill_style}" }

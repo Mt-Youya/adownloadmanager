@@ -167,7 +167,6 @@ pub fn AddDownloadDialog(
                                     class: "h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2.5 text-[12.5px] text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50",
                                     r#type: "text",
                                     "data-testid": "input-add-save-dir",
-                                    list: "adm-download-dir-history",
                                     value: "{save_dir_input}",
                                     oninput: move |evt| save_dir_input.set(evt.value()),
                                 }

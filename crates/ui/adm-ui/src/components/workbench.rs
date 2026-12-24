@@ -171,14 +171,16 @@ pub fn WorkbenchPanel(
                                         if zh_cn { "← 返回队列" } else { "← Queue" }
                                     }
 
-                                    div { class: "flex flex-wrap items-start justify-between gap-3",
+                                    div { class: "flex flex-col gap-3 min-[1500px]:flex-row min-[1500px]:items-start min-[1500px]:justify-between",
                                         div { class: "min-w-0 flex-1 flex flex-col gap-1",
                                             div {
                                                 class: "text-[16px] font-[650] tracking-[-0.015em] text-foreground truncate",
                                                 title: "{task.filename}",
                                                 "{task.filename}"
                                             }
-                                            div { class: "font-mono text-[12px] text-terminal-muted tabular-nums",
+                                            div {
+                                                class: "font-mono text-[12px] text-terminal-muted tabular-nums truncate",
+                                                title: "{size_str} · {proto} · {status_lbl}",
                                                 "{size_str} · {proto} · {status_lbl}"
                                             }
                                         }

@@ -118,7 +118,6 @@ pub fn StepSave(
                                 class: "flex-1 min-w-0 h-8 px-[9px] rounded-(--radius) border border-input bg-background text-foreground text-[12.5px] transition-colors focus:outline-none focus:border-primary focus:ring-2 focus:ring-accent-soft disabled:opacity-50 disabled:cursor-not-allowed num",
                                 r#type: "text",
                                 "data-testid": "input-grabber-target-dir",
-                                list: "adm-download-dir-history",
                                 value: "{current_dir}",
                                 oninput: move |evt| draft.write().target_dir = evt.value(),
                             }

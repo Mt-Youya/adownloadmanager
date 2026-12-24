@@ -65,7 +65,6 @@ pub fn BatchSaveDirDialog(
                                 class: "h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2.5 text-[12.5px] text-foreground transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20",
                                 r#type: "text",
                                 "data-testid": "input-batch-save-dir",
-                                list: "adm-download-dir-history",
                                 value: "{target_dir}",
                                 oninput: move |evt| target_dir.set(evt.value()),
                             }

@@ -206,7 +206,6 @@ pub fn CategoriesTab(
                             class: "{inp_flex} num",
                             r#type: "text",
                             "data-testid": "inp-cat-save-dir",
-                            list: "adm-download-dir-history",
                             value: "{form_save_dir}",
                             oninput: move |evt| form_save_dir.set(evt.value()),
                         }
