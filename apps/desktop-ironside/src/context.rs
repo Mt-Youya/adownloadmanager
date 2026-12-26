@@ -1,6 +1,8 @@
-//! Shared UI context (`AppCtx`) passed to all Ironside domain views, dialogs, and child windows.
+//! Shared UI context (`AppCtx`) and request-response IPC result slots passed across all
+//! Ironside domain views, dialogs, and child windows.
 
-use std::collections::HashMap;
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
@@ -8,6 +10,7 @@ use adm_desktop_core::i18n::{Language, Strings, tr};
 use adm_desktop_core::prefs::save_prefs;
 use adm_desktop_core::state::DesktopState;
 use adm_desktop_core::window_types::{WindowHostCommand, WindowKey};
+use adm_ipc::{MediaProbeResultDto, MessageBody, ZipEntryInfoDto};
 use ironside_core::component::{Clipboard, ClipboardText};
 use ironside_core::geometry::Size;
 use ironside_core::scene::ImageId;
@@ -17,12 +20,60 @@ use ironside_ui::{BitmapTextureRegistry, decode_bitmap};
 use crate::ipc::IpcHandle;
 use crate::theme::apply_adm_theme;
 
-/// Lifecycle state for local or remotely fetched bitmaps (QR codes, covers, grabber thumbnails).
+/// Lifecycle state for remotely fetched bitmaps (e.g. Grabber thumbnails).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BitmapLoadState {
     Loading,
     Ready(ImageId),
     Failed,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ZipPreviewData {
+    pub url: String,
+    pub total_bytes: u64,
+    pub entries: Vec<ZipEntryInfoDto>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExportedTasksData {
+    pub format: String,
+    pub content: String,
+    pub count: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProxyRouteTestData {
+    pub url: String,
+    pub resolved_route: String,
+    pub bypassed: bool,
+    pub error: Option<String>,
+}
+
+/// Reactive slots capturing daemon request-response replies not stored directly on `DesktopState`.
+#[derive(Clone)]
+pub struct AsyncResults {
+    pub media_probe: Signal<Option<MediaProbeResultDto>>,
+    pub zip_preview: Signal<Option<ZipPreviewData>>,
+    pub exported_tasks: Signal<Option<ExportedTasksData>>,
+    pub proxy_route_test: Signal<Option<ProxyRouteTestData>>,
+}
+
+impl AsyncResults {
+    pub fn new() -> Self {
+        Self {
+            media_probe: Signal::new(None),
+            zip_preview: Signal::new(None),
+            exported_tasks: Signal::new(None),
+            proxy_route_test: Signal::new(None),
+        }
+    }
+}
+
+impl Default for AsyncResults {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 /// `arboard`-backed clipboard implementation for Ironside text inputs.
@@ -157,24 +208,47 @@ pub struct AppCtx {
     pub clipboard: Arc<dyn Clipboard>,
     pub bitmaps: BitmapTextureRegistry,
     pub bitmap_cache: Signal<HashMap<String, BitmapLoadState>>,
+    local_bitmap_cache: Rc<RefCell<HashMap<String, Option<ImageId>>>>,
+    remote_requested: Rc<RefCell<HashSet<String>>>,
+    pub async_results: AsyncResults,
     pub viewport: Signal<Size<f32>>,
     pub host: Rc<HostActions>,
 }
 
 impl AppCtx {
-    pub fn for_test(state: DesktopState, ipc: IpcHandle) -> Self {
+    pub fn new(
+        state: Signal<DesktopState>,
+        ipc: IpcHandle,
+        clipboard: Arc<dyn Clipboard>,
+        bitmaps: BitmapTextureRegistry,
+        viewport: Signal<Size<f32>>,
+        host: Rc<HostActions>,
+    ) -> Self {
         Self {
-            state: Signal::new(state),
+            state,
             ipc,
-            clipboard: Arc::new(NullClipboard),
-            bitmaps: BitmapTextureRegistry::new(),
+            clipboard,
+            bitmaps,
             bitmap_cache: Signal::new(HashMap::new()),
-            viewport: Signal::new(Size::new(1240.0, 760.0)),
-            host: Rc::new(HostActions::noop()),
+            local_bitmap_cache: Rc::new(RefCell::new(HashMap::new())),
+            remote_requested: Rc::new(RefCell::new(HashSet::new())),
+            async_results: AsyncResults::new(),
+            viewport,
+            host,
         }
     }
 
-    /// Reads and mutates `DesktopState` in one reactive write.
+    pub fn for_test(state: DesktopState, ipc: IpcHandle) -> Self {
+        Self::new(
+            Signal::new(state),
+            ipc,
+            Arc::new(NullClipboard),
+            BitmapTextureRegistry::new(),
+            Signal::new(Size::new(1240.0, 760.0)),
+            Rc::new(HostActions::noop()),
+        )
+    }
+
     pub fn update_state<R>(&self, f: impl FnOnce(&mut DesktopState) -> R) -> R {
         let mut st = self.state.get();
         let out = f(&mut st);
@@ -190,63 +264,98 @@ impl AppCtx {
         tr(self.lang())
     }
 
-    /// Synchronizes Ironside's runtime theme signal with the current `DesktopState` preferences.
     pub fn sync_theme_from_state(&self) {
         let st = self.state.get();
         apply_adm_theme(st.ui.theme, st.ui.preset, &st.ui.accent_color);
     }
 
-    /// Persists UI preferences from current `DesktopState` to disk.
     pub fn save_ui_prefs(&self) {
         let prefs = self.state.get().sync_prefs_from_ui();
         save_prefs(&prefs);
     }
 
-    /// Decodes a local PNG/JPEG file into `self.bitmaps` (caching by path) and returns its
-    /// `ImageId` when available.
+    /// Captures daemon request-response replies into reactive `async_results` slots.
+    pub fn apply_async_response(&self, msg: &MessageBody) {
+        match msg {
+            MessageBody::MediaProbeResult { result } => {
+                self.async_results.media_probe.set(Some(result.clone()));
+            }
+            MessageBody::RemoteZipPreviewResult {
+                url,
+                total_bytes,
+                entries,
+            } => {
+                self.async_results.zip_preview.set(Some(ZipPreviewData {
+                    url: url.clone(),
+                    total_bytes: *total_bytes,
+                    entries: entries.clone(),
+                }));
+            }
+            MessageBody::ExportedTasks {
+                format,
+                content,
+                count,
+            } => {
+                self.async_results
+                    .exported_tasks
+                    .set(Some(ExportedTasksData {
+                        format: format.clone(),
+                        content: content.clone(),
+                        count: *count,
+                    }));
+            }
+            MessageBody::ProxyRouteTestResult {
+                url,
+                resolved_route,
+                bypassed,
+                error,
+            } => {
+                self.async_results
+                    .proxy_route_test
+                    .set(Some(ProxyRouteTestData {
+                        url: url.clone(),
+                        resolved_route: resolved_route.clone(),
+                        bypassed: *bypassed,
+                        error: error.clone(),
+                    }));
+            }
+            _ => {}
+        }
+    }
+
+    /// Decodes a local PNG/JPEG file into `self.bitmaps` using a non-reactive cache so calling
+    /// during `build()` never mutates any `Signal`.
     pub fn ensure_local_bitmap(&self, path: &str) -> Option<ImageId> {
         let trimmed = path.trim();
         if trimmed.is_empty() {
             return None;
         }
-        if let Some(cached) = self.bitmap_cache.get().get(trimmed).copied() {
-            return match cached {
-                BitmapLoadState::Ready(id) => Some(id),
-                BitmapLoadState::Loading | BitmapLoadState::Failed => None,
-            };
+        if let Some(&cached) = self.local_bitmap_cache.borrow().get(trimmed) {
+            return cached;
         }
-        let result = std::fs::read(trimmed)
+        let decoded = std::fs::read(trimmed)
             .ok()
             .and_then(|bytes| decode_bitmap(&bytes).ok())
-            .map(|decoded| self.bitmaps.insert(decoded));
-        let mut next = self.bitmap_cache.get();
-        match result {
-            Some(id) => {
-                next.insert(trimmed.to_string(), BitmapLoadState::Ready(id));
-                self.bitmap_cache.set(next);
-                Some(id)
-            }
-            None => {
-                next.insert(trimmed.to_string(), BitmapLoadState::Failed);
-                self.bitmap_cache.set(next);
-                None
-            }
-        }
+            .map(|bmp| self.bitmaps.insert(bmp));
+        self.local_bitmap_cache
+            .borrow_mut()
+            .insert(trimmed.to_string(), decoded);
+        decoded
     }
 
-    /// Requests asynchronous remote bitmap download (e.g. Grabber thumbnail) if not yet cached.
+    /// Reads current remote bitmap status and dispatches a one-shot background fetch if not yet
+    /// requested (does not write to `bitmap_cache` during `build()`).
     pub fn request_remote_bitmap(&self, url: &str) -> BitmapLoadState {
-        if let Some(state) = self.bitmap_cache.get().get(url).copied() {
+        if let Some(&state) = self.bitmap_cache.get().get(url) {
             return state;
         }
-        let mut next = self.bitmap_cache.get();
-        next.insert(url.to_string(), BitmapLoadState::Loading);
-        self.bitmap_cache.set(next);
-        (self.host.fetch_remote_bitmap)(url.to_string());
+        if self.remote_requested.borrow_mut().insert(url.to_string()) {
+            (self.host.fetch_remote_bitmap)(url.to_string());
+        }
         BitmapLoadState::Loading
     }
 
-    /// Records the result of a remote bitmap fetch into the shared registry and cache signal.
+    /// Records the decoded result of a background remote bitmap fetch into `bitmaps` and wakes UI.
     pub fn finish_remote_bitmap(&self, url: String, bytes: Option<Vec<u8>>) {
         let state = bytes
             .and_then(|raw| decode_bitmap(&raw).ok())

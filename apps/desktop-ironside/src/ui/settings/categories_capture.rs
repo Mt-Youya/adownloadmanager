@@ -18,6 +18,7 @@ use crate::ui::kit::{
     body_text, card, danger_button, field_row, hstack, muted_text, primary_button, subtle_button,
     title_text, vstack,
 };
+use crate::ui::settings::fields::SettingsTextFields;
 
 #[derive(Clone)]
 pub struct CategoriesFormState {
@@ -191,14 +192,15 @@ pub fn capture_tab_node(
     ctx: &AppCtx,
     draft: &Signal<AppSettings>,
     form: &CategoriesFormState,
+    fields: &SettingsTextFields,
 ) -> WidgetNode {
     let st = ctx.state.get();
     let ss = ctx.strings().settings;
     let d = draft.get();
 
-    let exts_ed = Signal::new(TextEditor::with_text(d.capture_extensions.join(", ")));
+    let exts_ed = fields.capture_extensions.clone();
     let d_exts = draft.clone();
-    let excl_ed = Signal::new(TextEditor::with_text(d.excluded_domains.join(", ")));
+    let excl_ed = fields.excluded_domains.clone();
     let d_excl = draft.clone();
 
     let force_sig = Signal::new(d.force_capture_hotkey.clone());

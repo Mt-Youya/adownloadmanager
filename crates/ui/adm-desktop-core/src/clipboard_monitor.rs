@@ -5,7 +5,7 @@ use std::time::Duration;
 use tokio::sync::watch;
 use url::Url;
 
-use crate::native_ops::{extract_urls_from_drop_text, read_clipboard_text};
+use crate::native_ops::extract_urls_from_drop_text;
 use crate::state::DesktopState;
 
 pub const DEFAULT_MAX_SEEN_CLIPBOARD_URLS: usize = 512;
@@ -335,4 +335,17 @@ pub async fn run_clipboard_monitor_loop(
             }
         }
     }
+}
+
+/// Read plain text from the OS clipboard via `arboard`.
+pub fn read_clipboard_text() -> Option<String> {
+    let mut cb = arboard::Clipboard::new().ok()?;
+    cb.get_text().ok()
+}
+
+/// Copy plain text into the OS clipboard via `arboard`.
+pub fn write_clipboard_text(text: &str) -> bool {
+    arboard::Clipboard::new()
+        .and_then(|mut cb| cb.set_text(text.to_string()))
+        .is_ok()
 }

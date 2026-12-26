@@ -13,9 +13,10 @@ use ironside_widget::{NumberInput, Select, SelectOption, Switch, TextInput, Text
 
 use crate::context::AppCtx;
 use crate::ui::kit::{
-    body_text, card, danger_button, field_row, hstack, muted_text, primary_button, subtle_button,
-    title_text, vstack,
+    body_text, card, danger_button, field_row, hstack, muted_text, primary_button, status_badge,
+    subtle_button, title_text, vstack,
 };
+use crate::ui::settings::fields::SettingsTextFields;
 
 #[derive(Clone)]
 pub struct NetworkTabsState {
@@ -141,10 +142,12 @@ pub fn proxy_tab_node(
     ctx: &AppCtx,
     draft: &Signal<AppSettings>,
     local: &NetworkTabsState,
+    fields: &SettingsTextFields,
 ) -> WidgetNode {
     let ss = ctx.strings().settings;
     let st = ctx.state.get();
     let d = draft.get();
+    let tokens = ironside_widget::current_theme_tokens();
 
     let mode_sig = Signal::new(d.proxy_mode.clone());
     let d_mode = draft.clone();
@@ -154,17 +157,52 @@ pub fn proxy_tab_node(
         SelectOption::new("pac", ss.proxy_pac),
         SelectOption::new("manual", ss.proxy_manual),
     ];
-    let pac_ed = Signal::new(TextEditor::with_text(d.proxy_pac_url.clone()));
+    let pac_ed = fields.proxy_pac_url.clone();
     let d_pac = draft.clone();
-    let host_ed = Signal::new(TextEditor::with_text(d.proxy_host.clone()));
+    let host_ed = fields.proxy_host.clone();
     let d_host = draft.clone();
-    let port_ed = Signal::new(TextEditor::with_text(d.proxy_port.clone()));
+    let port_ed = fields.proxy_port.clone();
     let d_port = draft.clone();
-    let bypass_ed = Signal::new(TextEditor::with_text(d.proxy_bypass_list.join(", ")));
+    let bypass_ed = fields.proxy_bypass_list.clone();
     let d_byp = draft.clone();
 
     let ipc_test = ctx.ipc.clone();
     let url_test = local.test_proxy_url.clone();
+
+    let mut tester_nodes = vec![
+        title_text(ss.sec_pac_tester, 13.0),
+        hstack(
+            vec![
+                WidgetNode::component(
+                    TextInput::new(local.test_proxy_url.clone())
+                        .placeholder(ss.ph_test_url)
+                        .clipboard(Arc::clone(&ctx.clipboard))
+                        .width(340.0),
+                ),
+                subtle_button(ss.btn_test_route, move || {
+                    let url = url_test.get().text.trim().to_string();
+                    if !url.is_empty() {
+                        ipc_test.send(MessageBody::TestProxyRoute { url });
+                    }
+                }),
+            ],
+            8.0,
+            FlexAlign::Start,
+        ),
+    ];
+    if let Some(res) = ctx.async_results.proxy_route_test.get() {
+        let mut line = vec![body_text(format!(
+            "{}: {}",
+            ss.route_result_lbl, res.resolved_route
+        ))];
+        if res.bypassed {
+            line.push(status_badge(ss.route_bypassed_badge, tokens.status_warning));
+        }
+        tester_nodes.push(hstack(line, 8.0, FlexAlign::Start));
+        if let Some(err) = res.error {
+            tester_nodes.push(muted_text(err));
+        }
+    }
 
     vstack(
         vec![
@@ -246,30 +284,7 @@ pub fn proxy_tab_node(
                 ],
                 8.0,
             ),
-            card(
-                vec![
-                    title_text(ss.sec_pac_tester, 13.0),
-                    hstack(
-                        vec![
-                            WidgetNode::component(
-                                TextInput::new(local.test_proxy_url.clone())
-                                    .placeholder(ss.ph_test_url)
-                                    .clipboard(Arc::clone(&ctx.clipboard))
-                                    .width(340.0),
-                            ),
-                            subtle_button(ss.btn_test_route, move || {
-                                let url = url_test.get().text.trim().to_string();
-                                if !url.is_empty() {
-                                    ipc_test.send(MessageBody::TestProxyRoute { url });
-                                }
-                            }),
-                        ],
-                        8.0,
-                        FlexAlign::Start,
-                    ),
-                ],
-                6.0,
-            ),
+            card(tester_nodes, 6.0),
         ],
         10.0,
     )

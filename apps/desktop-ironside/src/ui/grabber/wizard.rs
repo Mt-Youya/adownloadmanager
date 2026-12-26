@@ -1,6 +1,7 @@
 //! 4-Step Grabber Project Wizard (Start/Templates, Save/Offline Mirror, Scope, Filters/Schedule).
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use adm_desktop_core::helpers::grabber::{
     apply_template_to_draft, effective_grabber_templates, format_pattern_list, is_dedup_disabled,
@@ -98,7 +99,14 @@ impl GrabberWizardDraft {
         cfg.max_concurrency = self.max_conc.get().clamp(1.0, 16.0) as usize;
         cfg.polite_delay_ms = self.polite_ms.get().max(0.0) as u64;
         if cfg.project_id.is_empty() {
-            cfg.project_id = format!("grab-{}", cfg.start_url.len().max(1));
+            static NEXT_GRABBER_ID: AtomicU64 = AtomicU64::new(1);
+            let seq = NEXT_GRABBER_ID.fetch_add(1, Ordering::Relaxed);
+            let mut hash = 0xcbf2_9ce4_8422_2325u64;
+            for b in cfg.start_url.as_bytes() {
+                hash ^= u64::from(*b);
+                hash = hash.wrapping_mul(0x0100_0000_01b3);
+            }
+            cfg.project_id = format!("grab-{hash:016x}-{seq}");
         }
         cfg
     }

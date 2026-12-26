@@ -131,14 +131,6 @@ pub fn task_table_node(
     let lang = st.ui.language;
     sync_table_columns(table_state, &st, s);
 
-    // Sync selection changes made inside DataTable back into DesktopState.
-    let ts_selected: Vec<String> = table_state.get().selected_rows.iter().cloned().collect();
-    if !ts_selected.is_empty() && ts_selected != st.selected_ids {
-        ctx.update_state(|state| {
-            state.selected_ids = ts_selected;
-        });
-    }
-
     let visible = st.visible_tasks();
     let col_ids = &st.prefs.visible_columns;
     let rows: Vec<TableRowData> = visible

@@ -36,12 +36,26 @@ use top_bar::top_bar_node;
 pub struct ShellRoot {
     pub ctx: AppCtx,
     search_editor: Signal<TextEditor>,
+    tasks: TasksArea,
+    scheduler: SchedulerWorkbench,
+    grabber: GrabberWorkbench,
+    publish: PublishWorkbench,
+    accounts: AccountsWorkbench,
+    settings: SettingsCenter,
+    dialog_host: DialogHost,
 }
 
 impl ShellRoot {
     pub fn new(ctx: AppCtx) -> Self {
         let initial_query = ctx.state.get().search_query.clone();
         Self {
+            tasks: TasksArea::new(ctx.clone()),
+            scheduler: SchedulerWorkbench::new(ctx.clone()),
+            grabber: GrabberWorkbench::new(ctx.clone()),
+            publish: PublishWorkbench::new(ctx.clone()),
+            accounts: AccountsWorkbench::new(ctx.clone()),
+            settings: SettingsCenter::new(ctx.clone()),
+            dialog_host: DialogHost::new(ctx.clone()),
             ctx,
             search_editor: Signal::new(TextEditor::with_text(initial_query)),
         }
@@ -49,14 +63,12 @@ impl ShellRoot {
 
     fn main_pane(&self, active_view: ActiveView) -> WidgetNode {
         let view_node = match active_view {
-            ActiveView::Tasks => WidgetNode::component(TasksArea::new(self.ctx.clone())),
-            ActiveView::Scheduler => {
-                WidgetNode::component(SchedulerWorkbench::new(self.ctx.clone()))
-            }
-            ActiveView::Grabber => WidgetNode::component(GrabberWorkbench::new(self.ctx.clone())),
-            ActiveView::Publish => WidgetNode::component(PublishWorkbench::new(self.ctx.clone())),
-            ActiveView::Accounts => WidgetNode::component(AccountsWorkbench::new(self.ctx.clone())),
-            ActiveView::Settings => WidgetNode::component(SettingsCenter::new(self.ctx.clone())),
+            ActiveView::Tasks => WidgetNode::component(self.tasks.clone()),
+            ActiveView::Scheduler => WidgetNode::component(self.scheduler.clone()),
+            ActiveView::Grabber => WidgetNode::component(self.grabber.clone()),
+            ActiveView::Publish => WidgetNode::component(self.publish.clone()),
+            ActiveView::Accounts => WidgetNode::component(self.accounts.clone()),
+            ActiveView::Settings => WidgetNode::component(self.settings.clone()),
         };
         let tokens = current_theme_tokens();
         WidgetNode::container(vec![view_node, status_bar_node(&self.ctx)]).with_style(Style {
@@ -115,6 +127,20 @@ impl Component for ShellRoot {
                 let has_ctrl_cmd = kb.modifiers.ctrl || kb.modifiers.meta;
 
                 match &kb.key {
+                    Key::Character(ch)
+                        if ((has_ctrl_cmd && ch.eq_ignore_ascii_case("f"))
+                            || (!has_ctrl_cmd && ch == "/"))
+                            && !has_dialog
+                            && !has_dup =>
+                    {
+                        app_ctx.update_state(|st| {
+                            st.ui.active_view = ActiveView::Tasks;
+                        });
+                        let mut ed = search_sig.get();
+                        ed.select_all();
+                        search_sig.set(ed);
+                        EventPropagation::Stop
+                    }
                     Key::Character(ch)
                         if has_ctrl_cmd
                             && ch.eq_ignore_ascii_case("a")
@@ -190,7 +216,7 @@ impl Component for ShellRoot {
                     ..Style::default()
                 });
         root_children.push(body);
-        root_children.push(WidgetNode::component(DialogHost::new(self.ctx.clone())));
+        root_children.push(WidgetNode::component(self.dialog_host.clone()));
 
         WidgetNode::container(root_children).with_style(Style {
             layout: Some(LayoutMode::Flex(FlexLayout {

@@ -14,6 +14,7 @@ use ironside_widget::{Select, SelectOption, Switch, TextInput};
 
 use crate::context::AppCtx;
 use crate::ui::kit::{card, field_row, hstack, muted_text, subtle_button, title_text, vstack};
+use crate::ui::settings::fields::SettingsTextFields;
 
 #[derive(Clone)]
 pub struct LocalWindowPrefs {
@@ -32,6 +33,7 @@ pub fn general_tab_node(
     ctx: &AppCtx,
     draft: &Signal<AppSettings>,
     win_prefs: &Signal<LocalWindowPrefs>,
+    fields: &SettingsTextFields,
 ) -> WidgetNode {
     let ss = ctx.strings().settings;
     let d = draft.get();
@@ -71,19 +73,22 @@ pub fn general_tab_node(
     let mut accent_btns = Vec::new();
     for &(name, hex) in ACCENT_PRESETS {
         let d_acc = draft.clone();
+        let acc_ed_btn = fields.accent_color.clone();
         accent_btns.push(subtle_button(name, move || {
             let mut next = d_acc.get();
             next.ui_preferences.accent_color = hex.to_string();
             d_acc.set(next);
+            acc_ed_btn.set(TextEditor::with_text(hex));
         }));
     }
 
-    let accent_ed = Signal::new(TextEditor::with_text(d.ui_preferences.accent_color.clone()));
+    let accent_ed = fields.accent_color.clone();
     let d_acc_in = draft.clone();
 
-    let dir_ed = Signal::new(TextEditor::with_text(d.download_dir.clone()));
+    let dir_ed = fields.download_dir.clone();
     let d_dir = draft.clone();
     let d_dir_pick = draft.clone();
+    let dir_ed_pick = fields.download_dir.clone();
     let host_pick = ctx.host.clone();
     let pick_title = ss.lbl_download_dir;
 
@@ -207,6 +212,7 @@ pub fn general_tab_node(
                                 ),
                                 subtle_button(ss.btn_browse, move || {
                                     if let Some(dir) = (host_pick.pick_folder)(pick_title) {
+                                        dir_ed_pick.set(TextEditor::with_text(dir.clone()));
                                         let mut next = d_dir_pick.get();
                                         next.download_dir = dir;
                                         d_dir_pick.set(next);

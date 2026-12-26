@@ -18,6 +18,7 @@ use crate::ui::kit::{
     body_text, card, field_row, hstack, muted_text, primary_button, status_badge, subtle_button,
     title_text, vstack,
 };
+use crate::ui::settings::fields::SettingsTextFields;
 
 #[derive(Clone)]
 pub struct MediaToolsState {
@@ -44,6 +45,7 @@ pub fn subtitles_tab_node(
     ctx: &AppCtx,
     draft: &Signal<AppSettings>,
     local: &MediaToolsState,
+    fields: &SettingsTextFields,
 ) -> WidgetNode {
     let cs = ctx.strings().creator;
     let d = draft.get();
@@ -63,11 +65,7 @@ pub fn subtitles_tab_node(
         SelectOption::new("raw", cs.sub_fmt_raw),
     ];
 
-    let langs_ed = Signal::new(TextEditor::with_text(
-        d.subtitle_preferences
-            .preferred_translate_languages
-            .join(", "),
-    ));
+    let langs_ed = fields.subtitle_langs.clone();
     let d_langs = draft.clone();
     let bi_sig = Signal::new(d.subtitle_preferences.default_bilingual_merge);
     let d_bi = draft.clone();

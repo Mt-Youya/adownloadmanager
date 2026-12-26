@@ -4,6 +4,7 @@
 pub mod categories_capture;
 pub mod diagnostics_tab;
 pub mod download_tab;
+pub mod fields;
 pub mod general_tab;
 pub mod media_tools;
 pub mod network_logins_diag;
@@ -33,6 +34,7 @@ use crate::ui::kit::{
 use categories_capture::{CategoriesFormState, capture_tab_node, categories_tab_node};
 use diagnostics_tab::diagnostics_tab_node;
 use download_tab::download_tab_node;
+use fields::SettingsTextFields;
 use general_tab::{LocalWindowPrefs, general_tab_node};
 use media_tools::{MediaToolsState, external_tools_tab_node, subtitles_tab_node};
 use network_logins_diag::{
@@ -71,12 +73,14 @@ fn tab_label(
     }
 }
 
+#[derive(Clone)]
 pub struct SettingsCenter {
     pub ctx: AppCtx,
     baseline: Signal<AppSettings>,
     draft: Signal<AppSettings>,
     win_baseline: Signal<LocalWindowPrefs>,
     win_draft: Signal<LocalWindowPrefs>,
+    fields: SettingsTextFields,
     cat_form: CategoriesFormState,
     plugins_state: PluginsTabState,
     media_state: MediaToolsState,
@@ -91,12 +95,14 @@ impl SettingsCenter {
             show_complete_window: st.prefs.show_complete_window,
             progress_start_minimized: st.prefs.progress_start_minimized,
         };
+        let fields = SettingsTextFields::from_settings(&snap);
         Self {
             ctx,
             baseline: Signal::new(snap.clone()),
             draft: Signal::new(snap),
             win_baseline: Signal::new(wp.clone()),
             win_draft: Signal::new(wp),
+            fields,
             cat_form: CategoriesFormState::new(),
             plugins_state: PluginsTabState::new(),
             media_state: MediaToolsState::new(),
@@ -113,7 +119,8 @@ impl Component for SettingsCenter {
             || self.win_draft.get() != self.win_baseline.get();
         if !is_dirty_before && live_snap != self.baseline.get() {
             self.baseline.set(live_snap.clone());
-            self.draft.set(live_snap);
+            self.draft.set(live_snap.clone());
+            self.fields.sync_from(&live_snap);
         }
 
         let is_dirty = self.draft.get() != self.baseline.get()
@@ -145,16 +152,24 @@ impl Component for SettingsCenter {
         });
 
         let tab_body = match active_tab {
-            SettingsTab::General => general_tab_node(&self.ctx, &self.draft, &self.win_draft),
+            SettingsTab::General => {
+                general_tab_node(&self.ctx, &self.draft, &self.win_draft, &self.fields)
+            }
             SettingsTab::Categories => categories_tab_node(&self.ctx, &self.draft, &self.cat_form),
-            SettingsTab::Capture => capture_tab_node(&self.ctx, &self.draft, &self.cat_form),
+            SettingsTab::Capture => {
+                capture_tab_node(&self.ctx, &self.draft, &self.cat_form, &self.fields)
+            }
             SettingsTab::Plugins => plugins_tab_node(&self.ctx, &self.plugins_state),
-            SettingsTab::Subtitles => subtitles_tab_node(&self.ctx, &self.draft, &self.media_state),
+            SettingsTab::Subtitles => {
+                subtitles_tab_node(&self.ctx, &self.draft, &self.media_state, &self.fields)
+            }
             SettingsTab::ExternalTools => external_tools_tab_node(&self.ctx),
-            SettingsTab::Download => download_tab_node(&self.ctx, &self.draft),
+            SettingsTab::Download => download_tab_node(&self.ctx, &self.draft, &self.fields),
             SettingsTab::Sounds => sounds_tab_node(&self.ctx, &self.draft),
             SettingsTab::Connection => connection_tab_node(&self.ctx, &self.draft),
-            SettingsTab::Proxy => proxy_tab_node(&self.ctx, &self.draft, &self.net_state),
+            SettingsTab::Proxy => {
+                proxy_tab_node(&self.ctx, &self.draft, &self.net_state, &self.fields)
+            }
             SettingsTab::SiteLogins => {
                 site_logins_tab_node(&self.ctx, &self.draft, &self.net_state)
             }
@@ -172,6 +187,7 @@ impl Component for SettingsCenter {
         let base_r = self.baseline.clone();
         let wp_r = self.win_draft.clone();
         let wbase_r = self.win_baseline.clone();
+        let fields_r = self.fields.clone();
 
         let sticky_bar = hstack(
             vec![
@@ -183,7 +199,9 @@ impl Component for SettingsCenter {
                 hstack(
                     vec![
                         subtle_button(ss.btn_reset, move || {
-                            draft_r.set(base_r.get());
+                            let b = base_r.get();
+                            draft_r.set(b.clone());
+                            fields_r.sync_from(&b);
                             wp_r.set(wbase_r.get());
                         }),
                         primary_button(ss.btn_save, move || {

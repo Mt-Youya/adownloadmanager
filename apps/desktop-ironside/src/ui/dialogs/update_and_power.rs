@@ -14,6 +14,7 @@ use crate::ui::kit::{
     subtle_button,
 };
 
+#[derive(Clone)]
 pub struct UpdateAvailableModal {
     pub ctx: AppCtx,
 }
@@ -93,6 +94,7 @@ impl Component for UpdateAvailableModal {
     }
 }
 
+#[derive(Clone)]
 pub struct PowerCountdownModal {
     pub ctx: AppCtx,
 }

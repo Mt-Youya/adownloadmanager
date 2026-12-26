@@ -190,6 +190,35 @@ pub fn schedule_tab_node(ctx: &AppCtx, queue: &QueueDto, draft: &ScheduleDraft) 
         ),
     ];
 
+    sections.push(card(
+        vec![
+            title_text(sc.schedule_section_retry, 13.0),
+            hstack(
+                vec![
+                    field_row(
+                        sc.retry_interval_label,
+                        WidgetNode::component(
+                            NumberInput::new(draft.retry_interval_secs.clone(), 1.0, 3600.0)
+                                .step(5.0)
+                                .precision(0),
+                        ),
+                    ),
+                    field_row(
+                        sc.max_retries_label,
+                        WidgetNode::component(
+                            NumberInput::new(draft.max_retries.clone(), 0.0, 100.0)
+                                .step(1.0)
+                                .precision(0),
+                        ),
+                    ),
+                ],
+                12.0,
+                FlexAlign::Start,
+            ),
+        ],
+        6.0,
+    ));
+
     if queue.queue_type == QueueType::Sync {
         sections.push(card(
             vec![

@@ -27,17 +27,20 @@ use workbench::workbench_view_node;
 
 pub use quota_gauge::quota_gauge_node;
 
+#[derive(Clone)]
 pub struct TasksArea {
     pub ctx: AppCtx,
     table_state: Signal<TableState>,
     scroll_y: Signal<f32>,
     columns_open: Signal<bool>,
     customizer_open: Signal<bool>,
+    inspector: InspectorDrawer,
 }
 
 impl TasksArea {
     pub fn new(ctx: AppCtx) -> Self {
         Self {
+            inspector: InspectorDrawer::new(ctx.clone()),
             ctx,
             table_state: Signal::new(TableState::new(Vec::new())),
             scroll_y: Signal::new(0.0),
@@ -75,7 +78,7 @@ impl Component for TasksArea {
 
         WidgetNode::container(vec![
             left_column,
-            WidgetNode::component(InspectorDrawer::new(self.ctx.clone())),
+            WidgetNode::component(self.inspector.clone()),
         ])
         .with_style(Style {
             layout: Some(LayoutMode::Flex(FlexLayout {

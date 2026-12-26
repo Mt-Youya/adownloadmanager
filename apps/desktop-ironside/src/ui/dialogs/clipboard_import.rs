@@ -16,6 +16,7 @@ use ironside_widget::{Checkbox, Select, SelectOption, Switch, TextInput, TextInp
 use crate::context::AppCtx;
 use crate::ui::kit::{field_row, hstack, modal_overlay, muted_text, primary_button, subtle_button};
 
+#[derive(Clone)]
 pub struct ClipboardImportDialog {
     pub ctx: AppCtx,
     raw_text: Signal<TextEditor>,
@@ -152,6 +153,7 @@ impl Component for ClipboardImportDialog {
         let ex_s = self.excluded_urls.clone();
         let cat_s = self.category.clone();
         let q_s = self.queue_id.clone();
+        let start_s = self.start_now.clone();
         let ctx_cancel = self.ctx.clone();
 
         body.push(hstack(
@@ -161,32 +163,46 @@ impl Component for ClipboardImportDialog {
                 }),
                 primary_button(d.clipboard_import_btn, move || {
                     let excluded = ex_s.get();
-                    let items: Vec<BatchDownloadItem> =
-                        extract_clipboard_entries(&raw_s.get().text)
-                            .into_iter()
-                            .filter(|e| !excluded.contains(&e.url))
-                            .map(|e| BatchDownloadItem {
-                                url: e.url,
-                                filename: e.filename,
-                                headers: e.headers,
-                                referer: e.referer,
-                                cookies: e.cookies,
-                                user_agent: e.user_agent,
-                                username: e.username,
-                                password: e.password,
-                                description: e.description,
-                            })
-                            .collect();
+                    let raw = raw_s.get().text;
+                    let cat = cat_s.get();
+                    let category = (!cat.is_empty()).then_some(cat);
+                    let queue_id = Some(q_s.get());
+                    if excluded.is_empty() && !raw.trim().is_empty() {
+                        ctx_sub
+                            .ipc
+                            .send_and_refresh_tasks(MessageBody::BatchImportClipboard {
+                                text: raw,
+                                queue_id,
+                                category,
+                                start_now: start_s.get(),
+                            });
+                        ctx_sub.update_state(|st| st.close_dialog());
+                        return;
+                    }
+                    let items: Vec<BatchDownloadItem> = extract_clipboard_entries(&raw)
+                        .into_iter()
+                        .filter(|e| !excluded.contains(&e.url))
+                        .map(|e| BatchDownloadItem {
+                            url: e.url,
+                            filename: e.filename,
+                            headers: e.headers,
+                            referer: e.referer,
+                            cookies: e.cookies,
+                            user_agent: e.user_agent,
+                            username: e.username,
+                            password: e.password,
+                            description: e.description,
+                        })
+                        .collect();
                     if items.is_empty() {
                         return;
                     }
-                    let cat = cat_s.get();
                     ctx_sub
                         .ipc
                         .send_and_refresh_tasks(MessageBody::BatchDownloadFiles {
                             items,
-                            queue_id: Some(q_s.get()),
-                            category: (!cat.is_empty()).then_some(cat),
+                            queue_id,
+                            category,
                         });
                     ctx_sub.update_state(|st| st.close_dialog());
                 }),

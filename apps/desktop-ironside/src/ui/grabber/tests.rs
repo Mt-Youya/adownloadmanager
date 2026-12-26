@@ -92,7 +92,10 @@ fn grabber_wizard_and_three_result_views_including_decoded_bitmap_thumbnails_wor
 
     // Select all & enqueue emits EnqueueGrabberResources.
     click_text(&mut h, ctx.strings().grabber.select_all_btn);
-    click_text(&mut h, "Enqueue (2)");
+    click_text(
+        &mut h,
+        &format!("{} (2)", ctx.strings().batch_io.enqueue_batch_btn),
+    );
     assert!(log.lock().unwrap().iter().any(|m| matches!(
         m,
         MessageBody::EnqueueGrabberResources { project_id, resource_urls, .. }

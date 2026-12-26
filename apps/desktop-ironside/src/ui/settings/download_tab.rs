@@ -3,14 +3,18 @@ use std::sync::Arc;
 use adm_ipc::{AppSettings, ConflictPolicy, DuplicateUrlPolicy};
 use ironside_core::component::WidgetNode;
 use ironside_core::style::FlexAlign;
-use ironside_core::text::TextEditor;
 use ironside_reactivity::Signal;
 use ironside_widget::{NumberInput, Select, SelectOption, Switch, TextInput};
 
 use crate::context::AppCtx;
 use crate::ui::kit::{card, field_row, hstack, title_text, vstack};
+use crate::ui::settings::fields::SettingsTextFields;
 
-pub fn download_tab_node(ctx: &AppCtx, draft: &Signal<AppSettings>) -> WidgetNode {
+pub fn download_tab_node(
+    ctx: &AppCtx,
+    draft: &Signal<AppSettings>,
+    fields: &SettingsTextFields,
+) -> WidgetNode {
     let ss = ctx.strings().settings;
     let d = draft.get();
 
@@ -61,11 +65,11 @@ pub fn download_tab_node(ctx: &AppCtx, draft: &Signal<AppSettings>) -> WidgetNod
         SelectOption::new("skip", ss.dup_skip),
     ];
 
-    let temp_ed = Signal::new(TextEditor::with_text(d.temp_download_dir.clone()));
+    let temp_ed = fields.temp_download_dir.clone();
     let d_td = draft.clone();
-    let ua_ed = Signal::new(TextEditor::with_text(d.default_user_agent.clone()));
+    let ua_ed = fields.default_user_agent.clone();
     let d_ua = draft.clone();
-    let pp_cmd = Signal::new(TextEditor::with_text(d.post_process_command.clone()));
+    let pp_cmd = fields.post_process_command.clone();
     let d_pc = draft.clone();
     let pf_mb = Signal::new(d.offer_prefetch_max_mb as f64);
     let d_pmb = draft.clone();

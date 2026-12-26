@@ -17,6 +17,7 @@ use ironside_widget::{
 use crate::context::AppCtx;
 use crate::ui::kit::{field_row, hstack, modal_overlay, muted_text, primary_button, subtle_button};
 
+#[derive(Clone)]
 pub struct AddDownloadDialog {
     pub ctx: AppCtx,
     urls: Signal<TextEditor>,
@@ -285,7 +286,9 @@ impl Component for AddDownloadDialog {
                             let raw_urls = urls_s.get().text;
                             let extracted = extract_urls_from_drop_text(&raw_urls);
                             if extracted.is_empty() {
-                                err_s.set(Some("Please enter at least one valid URL".into()));
+                                err_s.set(Some(
+                                    ctx_submit.strings().windows.drop_no_url_notice.to_string(),
+                                ));
                                 return;
                             }
                             let headers = build_request_headers(

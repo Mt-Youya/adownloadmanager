@@ -66,6 +66,17 @@ pub fn diagnostics_tab_node(ctx: &AppCtx, draft: &Signal<AppSettings>) -> Widget
         ));
     }
 
+    health_items.push(muted_text(format!(
+        "{}: {} ({})",
+        ss.diag_data_dir,
+        adm_platform::data_dir().display(),
+        if st.connection.portable_mode {
+            ss.diag_portable
+        } else {
+            ss.diag_standard
+        }
+    )));
+
     health_items.push(WidgetNode::component(
         Switch::new(ss.lbl_autostart, auto_sig).on_change(move |enabled| {
             let mut n = d_auto.get();

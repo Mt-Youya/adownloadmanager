@@ -1,7 +1,7 @@
 ---
 name: adm-plugin-authoring
 description: Author, modify, debug, and validate ADM (A Download Manager) plugins for any website (Douyin/抖音, Bilibili/B站, YouTube, Xiaohongshu/小红书, or niche media sites) across declarative Capture Rules, sandboxed TypeScript/JavaScript (oxc + boa_engine), and WebAssembly Component Model (WIT / wasmtime) runtimes. Use this skill whenever the user asks to create a site plugin, write or migrate a Capture Rule or Site Rule, customize video filename enrichment, resolve page URLs, patch download headers, add post-download hooks, define a Draft 2020-12 settings_schema form, scaffold a TS, JS, or Rust-WIT plugin, or validate an ADM plugin package — even if they do not explicitly mention adm-plugin-authoring.
-license: MIT
+license: MITNC-1.0
 compatibility: Designed for ADM (A Download Manager) plugin authoring. Scaffolding and offline validation run via ADM's native Rust `adm-plugin` CLI (`cargo run -p adm-plugin -- init|validate`), powered directly by Draft 2020-12 `jsonschema`, pure-Rust Oxc, and Wasmtime; Rust with the `wasm32-wasip2` target and `wit-bindgen` is only needed when compiling Wasm Component plugins.
 ---
 

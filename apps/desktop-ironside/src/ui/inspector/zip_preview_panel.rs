@@ -55,7 +55,26 @@ pub fn zip_preview_panel_node(
     let ins = ctx.strings().inspector;
 
     let mut items = Vec::new();
-    let entries_opt = local.entries.get();
+    let entries_opt = local.entries.get().or_else(|| {
+        ctx.async_results
+            .zip_preview
+            .get()
+            .filter(|z| z.url == task.url)
+            .map(|z| z.entries)
+    });
+    let total_bytes = {
+        let local_total = local.total_bytes.get();
+        if local_total > 0 {
+            local_total
+        } else {
+            ctx.async_results
+                .zip_preview
+                .get()
+                .filter(|z| z.url == task.url)
+                .map(|z| z.total_bytes)
+                .unwrap_or(0)
+        }
+    };
     let count_badge = entries_opt
         .as_ref()
         .map(|list| format!("{} {}", list.len(), ins.zip_entries_count))
@@ -108,9 +127,30 @@ pub fn zip_preview_panel_node(
                     }),
                 ));
             }
-            let total = local.total_bytes.get();
-            if total > 0 {
-                items.push(muted_text(format!("Archive: {}", format_bytes(total))));
+            if !selected.is_empty() {
+                let cb = std::sync::Arc::clone(&ctx.clipboard);
+                let sel_copy = local.selected_paths.clone();
+                let c_notice = ctx.clone();
+                let copied_msg = ins.copy_done.to_string();
+                items.push(subtle_button(
+                    format!(
+                        "{} ({})",
+                        ctx.strings().context_menu.copy_url,
+                        selected.len()
+                    ),
+                    move || {
+                        let mut paths: Vec<String> = sel_copy.get().into_iter().collect();
+                        paths.sort();
+                        cb.write_text(&paths.join("\n"));
+                        c_notice.update_state(|s| s.ui.transient_notice = Some(copied_msg.clone()));
+                    },
+                ));
+            }
+            if total_bytes > 0 {
+                items.push(muted_text(format!(
+                    "Archive: {}",
+                    format_bytes(total_bytes)
+                )));
             }
         }
     }

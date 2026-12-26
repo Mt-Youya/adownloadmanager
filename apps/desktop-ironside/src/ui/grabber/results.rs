@@ -30,6 +30,7 @@ pub struct GrabberResultsState {
     pub kind_filter: Signal<GrabberKindFilter>,
     pub search: Signal<TextEditor>,
     pub selected_urls: Signal<HashSet<String>>,
+    pub collapsed_folders: Signal<HashSet<String>>,
     pub sort_col: Signal<FlatSortColumn>,
     pub sort_asc: Signal<bool>,
 }
@@ -40,6 +41,7 @@ impl GrabberResultsState {
             kind_filter: Signal::new(GrabberKindFilter::All),
             search: Signal::new(TextEditor::new()),
             selected_urls: Signal::new(HashSet::new()),
+            collapsed_folders: Signal::new(HashSet::new()),
             sort_col: Signal::new(FlatSortColumn::Filename),
             sort_asc: Signal::new(true),
         }
@@ -108,22 +110,24 @@ pub fn results_node(
     let target_dir = project.config.target_dir.clone();
     let layout_mode = project.config.layout_mode;
     let queue_id = project.config.queue_id.clone();
-    ctrl_btns.push(primary_button(
-        format!("Enqueue ({})", selected.len()),
-        move || {
-            let urls: Vec<String> = sel_enq.get().into_iter().collect();
-            if urls.is_empty() {
-                return;
-            }
-            ipc_enq.send_and_refresh_tasks(MessageBody::EnqueueGrabberResources {
-                project_id: pid_enq.clone(),
-                resource_urls: urls,
-                target_dir: (!target_dir.is_empty()).then_some(target_dir.clone()),
-                layout_mode: Some(layout_mode),
-                queue_id: Some(queue_id.clone()),
-            });
-        },
-    ));
+    let enqueue_label = format!(
+        "{} ({})",
+        ctx.strings().batch_io.enqueue_batch_btn,
+        selected.len()
+    );
+    ctrl_btns.push(primary_button(enqueue_label, move || {
+        let urls: Vec<String> = sel_enq.get().into_iter().collect();
+        if urls.is_empty() {
+            return;
+        }
+        ipc_enq.send_and_refresh_tasks(MessageBody::EnqueueGrabberResources {
+            project_id: pid_enq.clone(),
+            resource_urls: urls,
+            target_dir: (!target_dir.is_empty()).then_some(target_dir.clone()),
+            layout_mode: Some(layout_mode),
+            queue_id: Some(queue_id.clone()),
+        });
+    }));
 
     let header = card(
         vec![
@@ -196,8 +200,15 @@ pub fn results_node(
     );
 
     let view_body = match active_view {
-        GrabberResultView::Tree => tree_view_node(&filtered, &local.selected_urls),
-        GrabberResultView::Flat => flat_view_node(&filtered, &local.selected_urls),
+        GrabberResultView::Tree => {
+            tree_view_node(&filtered, &local.selected_urls, &local.collapsed_folders)
+        }
+        GrabberResultView::Flat => flat_view_node(
+            &filtered,
+            &local.selected_urls,
+            &local.sort_col,
+            &local.sort_asc,
+        ),
         GrabberResultView::Thumbnails => thumbnail_grid_node(ctx, &filtered, &local.selected_urls),
     };
 
@@ -229,10 +240,11 @@ fn view_btn(
 fn tree_view_node(
     resources: &[GrabberResourceDto],
     selected_urls: &Signal<HashSet<String>>,
+    collapsed_folders: &Signal<HashSet<String>>,
 ) -> WidgetNode {
     let root = build_directory_tree(resources);
     let mut rows = Vec::new();
-    collect_folder_rows(&root, 0, selected_urls, &mut rows);
+    collect_folder_rows(&root, 0, selected_urls, collapsed_folders, &mut rows);
     if rows.is_empty() {
         rows.push(muted_text("—"));
     }
@@ -243,6 +255,7 @@ fn collect_folder_rows(
     folder: &FolderTreeNode,
     depth: usize,
     selected_urls: &Signal<HashSet<String>>,
+    collapsed_folders: &Signal<HashSet<String>>,
     out: &mut Vec<WidgetNode>,
 ) {
     if out.len() >= 100 {
@@ -250,6 +263,7 @@ fn collect_folder_rows(
     }
     let indent = "  ".repeat(depth);
     let selected = selected_urls.get();
+    let is_collapsed = !folder.path.is_empty() && collapsed_folders.get().contains(&folder.path);
     if !folder.name.is_empty() {
         let state = folder_check_state(folder, &selected);
         let checked = Signal::new(state == FolderCheckState::Checked);
@@ -260,18 +274,37 @@ fn collect_folder_rows(
         } else {
             ""
         };
-        out.push(WidgetNode::component(
-            Checkbox::new(format!("{indent}📁 {}{mark}", folder.name), checked).on_change(
-                move |_| {
-                    let mut next = sel_sig.get();
-                    toggle_folder_selection(&folder_clone, &mut next);
-                    sel_sig.set(next);
-                },
-            ),
+        let col_sig = collapsed_folders.clone();
+        let fpath = folder.path.clone();
+        let arrow = if is_collapsed { "▸" } else { "▾" };
+        out.push(hstack(
+            vec![
+                subtle_button(arrow, move || {
+                    let mut next = col_sig.get();
+                    if !next.remove(&fpath) {
+                        next.insert(fpath.clone());
+                    }
+                    col_sig.set(next);
+                }),
+                WidgetNode::component(
+                    Checkbox::new(format!("{indent}📁 {}{mark}", folder.name), checked).on_change(
+                        move |_| {
+                            let mut next = sel_sig.get();
+                            toggle_folder_selection(&folder_clone, &mut next);
+                            sel_sig.set(next);
+                        },
+                    ),
+                ),
+            ],
+            4.0,
+            FlexAlign::Start,
         ));
     }
+    if is_collapsed {
+        return;
+    }
     for child in folder.subfolders.values() {
-        collect_folder_rows(child, depth + 1, selected_urls, out);
+        collect_folder_rows(child, depth + 1, selected_urls, collapsed_folders, out);
     }
     for file in &folder.files {
         if out.len() >= 100 {
@@ -303,9 +336,39 @@ fn collect_folder_rows(
 fn flat_view_node(
     resources: &[GrabberResourceDto],
     selected_urls: &Signal<HashSet<String>>,
+    sort_col: &Signal<FlatSortColumn>,
+    sort_asc: &Signal<bool>,
 ) -> WidgetNode {
     let selected = selected_urls.get();
-    let mut rows = Vec::new();
+    let cur_col = sort_col.get();
+    let cur_asc = sort_asc.get();
+    let sort_btn = |col: FlatSortColumn, label: &'static str| {
+        let sc = sort_col.clone();
+        let sa = sort_asc.clone();
+        let active = cur_col == col;
+        let suffix = if active {
+            if cur_asc { " ↑" } else { " ↓" }
+        } else {
+            ""
+        };
+        nav_item(format!("{label}{suffix}"), active, move || {
+            if sc.get() == col {
+                sa.set(!sa.get());
+            } else {
+                sc.set(col);
+                sa.set(true);
+            }
+        })
+    };
+    let mut rows = vec![hstack(
+        vec![
+            sort_btn(FlatSortColumn::Filename, "Name"),
+            sort_btn(FlatSortColumn::Kind, "Kind"),
+            sort_btn(FlatSortColumn::Size, "Size"),
+        ],
+        6.0,
+        FlexAlign::Start,
+    )];
     for res in resources.iter().take(100) {
         let checked = Signal::new(selected.contains(&res.url));
         let sel_sig = selected_urls.clone();
@@ -333,7 +396,7 @@ fn flat_view_node(
             FlexAlign::SpaceBetween,
         ));
     }
-    if rows.is_empty() {
+    if resources.is_empty() {
         rows.push(muted_text("—"));
     }
     card(rows, 4.0)

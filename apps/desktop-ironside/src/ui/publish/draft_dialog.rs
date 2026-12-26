@@ -18,6 +18,7 @@ use ironside_widget::{Checkbox, NumberInput, TextInput, TextInputMode};
 use crate::context::AppCtx;
 use crate::ui::kit::{field_row, hstack, modal_overlay, muted_text, primary_button, subtle_button};
 
+#[derive(Clone)]
 pub struct PublishDraftDialog {
     pub ctx: AppCtx,
     seed: PublishDraftSeed,

@@ -197,4 +197,4 @@ node extension/build.mjs && node --test 'extension/**/*.test.mjs'
 
 ## License
 
-MIT — see [`LICENSE`](./LICENSE).
+MIT + NO CLAUDE License 1.0 (`MITNC-1.0`) — see [`LICENSE`](./LICENSE).

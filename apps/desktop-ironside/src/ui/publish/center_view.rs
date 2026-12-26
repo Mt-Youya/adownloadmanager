@@ -16,9 +16,11 @@ use crate::ui::kit::{
     status_badge, subtle_button, title_text, vstack,
 };
 
+#[derive(Clone)]
 pub struct PublishWorkbench {
     pub ctx: AppCtx,
     platform_filter: Signal<Option<PublishPlatform>>,
+    status_filter: Signal<Option<PublishTaskStatus>>,
 }
 
 impl PublishWorkbench {
@@ -26,6 +28,7 @@ impl PublishWorkbench {
         Self {
             ctx,
             platform_filter: Signal::new(None),
+            status_filter: Signal::new(None),
         }
     }
 }
@@ -36,6 +39,7 @@ impl Component for PublishWorkbench {
         let cs = self.ctx.strings().creator;
         let tokens = current_theme_tokens();
         let pfilter = self.platform_filter.get();
+        let sfilter = self.status_filter.get();
 
         let c_new = self.ctx.clone();
         let c_dyn = self.ctx.clone();
@@ -96,6 +100,44 @@ impl Component for PublishWorkbench {
                                 move || s.set(Some(PublishPlatform::Douyin))
                             },
                         ),
+                        nav_item(
+                            "Published",
+                            sfilter == Some(PublishTaskStatus::Published),
+                            {
+                                let s = self.status_filter.clone();
+                                move || {
+                                    s.set(if s.get() == Some(PublishTaskStatus::Published) {
+                                        None
+                                    } else {
+                                        Some(PublishTaskStatus::Published)
+                                    });
+                                }
+                            },
+                        ),
+                        nav_item("Failed", sfilter == Some(PublishTaskStatus::Failed), {
+                            let s = self.status_filter.clone();
+                            move || {
+                                s.set(if s.get() == Some(PublishTaskStatus::Failed) {
+                                    None
+                                } else {
+                                    Some(PublishTaskStatus::Failed)
+                                });
+                            }
+                        }),
+                        nav_item(
+                            "Manual",
+                            sfilter == Some(PublishTaskStatus::PendingManual),
+                            {
+                                let s = self.status_filter.clone();
+                                move || {
+                                    s.set(if s.get() == Some(PublishTaskStatus::PendingManual) {
+                                        None
+                                    } else {
+                                        Some(PublishTaskStatus::PendingManual)
+                                    });
+                                }
+                            },
+                        ),
                     ],
                     6.0,
                     FlexAlign::Start,
@@ -109,6 +151,7 @@ impl Component for PublishWorkbench {
             .publish_tasks
             .iter()
             .filter(|t| pfilter.is_none_or(|p| t.platform == p))
+            .filter(|t| sfilter.is_none_or(|sf| t.status == sf))
             .collect();
 
         let mut rows = Vec::new();

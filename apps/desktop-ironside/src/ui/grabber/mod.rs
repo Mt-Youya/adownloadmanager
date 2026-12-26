@@ -22,6 +22,7 @@ use wizard::{GrabberWizardDraft, wizard_node};
 
 pub use nav::sidebar_nav_node;
 
+#[derive(Clone)]
 pub struct GrabberWorkbench {
     pub ctx: AppCtx,
     wizard_draft: GrabberWizardDraft,

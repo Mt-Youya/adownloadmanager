@@ -203,11 +203,21 @@ pub fn queue_list_node(ctx: &AppCtx, form: &CreateQueueForm) -> WidgetNode {
             }));
         }
 
+        let scheduled_tag = if q.schedule.start_enabled || q.schedule.stop_enabled {
+            format!(" · {}", ctx.strings().common.scheduled_tag)
+        } else {
+            String::new()
+        };
         items.push(card(
             vec![
-                nav_item(format!("{} ({badge_txt})", q.name), is_sel, move || {
-                    c_sel.update_state(|s| s.ui.selected_scheduler_queue_id = Some(qid.clone()));
-                }),
+                nav_item(
+                    format!("{} ({badge_txt}{scheduled_tag})", q.name),
+                    is_sel,
+                    move || {
+                        c_sel
+                            .update_state(|s| s.ui.selected_scheduler_queue_id = Some(qid.clone()));
+                    },
+                ),
                 hstack(
                     vec![
                         state_badge,

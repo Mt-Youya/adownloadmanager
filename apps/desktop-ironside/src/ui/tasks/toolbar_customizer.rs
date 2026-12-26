@@ -105,8 +105,14 @@ pub fn task_toolbar_node(
 
     let c_mode = ctx.clone();
     let mode_label = match view_mode {
-        TaskViewMode::Workbench => "Table",
-        TaskViewMode::Table => "Workbench",
+        TaskViewMode::Workbench => match st.ui.language {
+            adm_desktop_core::i18n::Language::ZhCn => "表格视图",
+            adm_desktop_core::i18n::Language::En => "Table View",
+        },
+        TaskViewMode::Table => match st.ui.language {
+            adm_desktop_core::i18n::Language::ZhCn => "工作台视图",
+            adm_desktop_core::i18n::Language::En => "Workbench",
+        },
     };
     let col_sig = columns_open.clone();
     let cust_sig = customizer_open.clone();

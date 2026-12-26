@@ -1,10 +1,10 @@
 //! Scheduler Workbench coordinating Download Queues, Sync Queues, Queue Files ordering,
 //! schedule windows, completion actions, and Download Quota.
 
+pub mod config_tab;
 pub mod files_tab;
 pub mod queue_list;
 pub mod quota_panel;
-pub mod schedule_tab;
 
 #[cfg(test)]
 mod tests;
@@ -16,11 +16,12 @@ use ironside_core::style::{FlexAlign, FlexDirection, FlexLayout, LayoutMode, Ove
 
 use crate::context::AppCtx;
 use crate::ui::kit::{hstack, muted_text, nav_item, scroll_vstack, title_text, vstack};
+use config_tab::{ScheduleDraft, schedule_tab_node};
 use files_tab::files_tab_node;
 use queue_list::{CreateQueueForm, queue_list_node};
 use quota_panel::{QuotaDraft, quota_panel_node};
-use schedule_tab::{ScheduleDraft, schedule_tab_node};
 
+#[derive(Clone)]
 pub struct SchedulerWorkbench {
     pub ctx: AppCtx,
     create_form: CreateQueueForm,

@@ -22,6 +22,7 @@ use crate::ui::kit::{
 };
 use crate::ui::publish::qr_modal::QrAuthModal;
 
+#[derive(Clone)]
 pub struct AccountsWorkbench {
     pub ctx: AppCtx,
     platform: Signal<String>,

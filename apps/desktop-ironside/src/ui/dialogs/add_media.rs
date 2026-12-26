@@ -12,8 +12,11 @@ use ironside_reactivity::Signal;
 use ironside_widget::{Select, SelectOption, Switch, TextInput};
 
 use crate::context::AppCtx;
-use crate::ui::kit::{field_row, hstack, modal_overlay, primary_button, subtle_button};
+use crate::ui::kit::{
+    body_text, card, field_row, hstack, modal_overlay, primary_button, status_badge, subtle_button,
+};
 
+#[derive(Clone)]
 pub struct AddMediaDialog {
     pub ctx: AppCtx,
     manifest_url: Signal<TextEditor>,
@@ -65,21 +68,28 @@ impl Component for AddMediaDialog {
 
         let st = self.ctx.state.get();
         let d = self.ctx.strings().dialogs;
+        let tokens = ironside_widget::current_theme_tokens();
+        let probe_res = self.ctx.async_results.media_probe.get();
+
         let remux_opts = vec![
             SelectOption::new("auto", d.remux_auto),
             SelectOption::new("native", d.remux_native),
             SelectOption::new("ffmpeg", d.remux_ffmpeg),
         ];
-        let variant_opts = vec![
-            SelectOption::new("best", "Best Available"),
-            SelectOption::new("1080p", "1080p"),
-            SelectOption::new("720p", "720p"),
-        ];
-        let sub_opts = vec![
-            SelectOption::new("none", d.subtitle_none),
-            SelectOption::new("zh-CN", "zh-CN (Sidecar)"),
-            SelectOption::new("en", "en (Sidecar)"),
-        ];
+        let mut variant_opts = vec![SelectOption::new("best", "Best Available")];
+        let mut audio_opts = vec![SelectOption::new("default", "Default")];
+        let mut sub_opts = vec![SelectOption::new("none", d.subtitle_none)];
+        if let Some(ref probe) = probe_res {
+            for v in &probe.video_variants {
+                variant_opts.push(SelectOption::new(v.id.clone(), v.label.clone()));
+            }
+            for a in &probe.audio_tracks {
+                audio_opts.push(SelectOption::new(a.id.clone(), a.label.clone()));
+            }
+            for sub in &probe.subtitle_tracks {
+                sub_opts.push(SelectOption::new(sub.id.clone(), sub.label.clone()));
+            }
+        }
         let queue_opts: Vec<SelectOption> = if st.queues.is_empty() {
             vec![SelectOption::new("main", "Main")]
         } else {
@@ -109,32 +119,47 @@ impl Component for AddMediaDialog {
         let dir_pick = self.save_dir.clone();
         let browse_title = d.save_dir_label;
 
-        let body = vec![
-            field_row(
-                d.manifest_url_label,
-                hstack(
-                    vec![
-                        WidgetNode::component(
-                            TextInput::new(self.manifest_url.clone())
-                                .placeholder("https://example.com/live/index.m3u8")
-                                .clipboard(Arc::clone(&self.ctx.clipboard))
-                                .width(380.0),
-                        ),
-                        subtle_button(d.probe_btn, move || {
-                            let url = url_probe.get().text.trim().to_string();
-                            if !url.is_empty() {
-                                ipc_probe.send(MessageBody::ProbeMedia {
-                                    manifest_url: url,
-                                    headers: HashMap::new(),
-                                    page_title: None,
-                                });
-                            }
-                        }),
-                    ],
-                    6.0,
-                    FlexAlign::Start,
-                ),
+        let mut body = vec![field_row(
+            d.manifest_url_label,
+            hstack(
+                vec![
+                    WidgetNode::component(
+                        TextInput::new(self.manifest_url.clone())
+                            .placeholder("https://example.com/live/index.m3u8")
+                            .clipboard(Arc::clone(&self.ctx.clipboard))
+                            .width(380.0),
+                    ),
+                    subtle_button(d.probe_btn, move || {
+                        let url = url_probe.get().text.trim().to_string();
+                        if !url.is_empty() {
+                            ipc_probe.send(MessageBody::ProbeMedia {
+                                manifest_url: url,
+                                headers: HashMap::new(),
+                                page_title: None,
+                            });
+                        }
+                    }),
+                ],
+                6.0,
+                FlexAlign::Start,
             ),
+        )];
+
+        if let Some(ref probe) = probe_res {
+            let mut probe_badges = vec![body_text(format!(
+                "{} · {}",
+                probe.protocol, probe.suggested_title
+            ))];
+            if probe.is_live {
+                probe_badges.push(status_badge(d.live_stream_badge, tokens.status_danger));
+            }
+            if probe.is_drm_protected {
+                probe_badges.push(status_badge(d.drm_blocked_title, tokens.status_danger));
+            }
+            body.push(card(vec![hstack(probe_badges, 8.0, FlexAlign::Start)], 4.0));
+        }
+
+        body.extend([
             hstack(
                 vec![
                     field_row(
@@ -174,23 +199,29 @@ impl Component for AddMediaDialog {
                     field_row(
                         d.video_variant_label,
                         WidgetNode::component(
-                            Select::new(variant_opts, self.video_variant.clone()).width(150.0),
+                            Select::new(variant_opts, self.video_variant.clone()).width(145.0),
+                        ),
+                    ),
+                    field_row(
+                        d.audio_track_label,
+                        WidgetNode::component(
+                            Select::new(audio_opts, self.audio_track.clone()).width(120.0),
                         ),
                     ),
                     field_row(
                         d.subtitle_track_label,
                         WidgetNode::component(
-                            Select::new(sub_opts, self.subtitle_track.clone()).width(150.0),
+                            Select::new(sub_opts, self.subtitle_track.clone()).width(135.0),
                         ),
                     ),
                     field_row(
                         d.remux_backend_label,
                         WidgetNode::component(
-                            Select::new(remux_opts, self.remux_backend.clone()).width(140.0),
+                            Select::new(remux_opts, self.remux_backend.clone()).width(110.0),
                         ),
                     ),
                 ],
-                10.0,
+                8.0,
                 FlexAlign::Start,
             ),
             hstack(
@@ -256,8 +287,8 @@ impl Component for AddMediaDialog {
                 8.0,
                 FlexAlign::End,
             ),
-        ];
+        ]);
 
-        modal_overlay(d.add_media_title, 520.0, body)
+        modal_overlay(d.add_media_title, 560.0, body)
     }
 }

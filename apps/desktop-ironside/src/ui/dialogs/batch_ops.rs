@@ -16,6 +16,7 @@ use crate::ui::kit::{
     subtle_button,
 };
 
+#[derive(Clone)]
 pub struct BatchSaveDirDialog {
     pub ctx: AppCtx,
     task_ids: Vec<String>,
@@ -106,6 +107,7 @@ impl Component for BatchSaveDirDialog {
     }
 }
 
+#[derive(Clone)]
 pub struct DeleteTasksDialog {
     pub ctx: AppCtx,
     task_ids: Vec<String>,
@@ -175,6 +177,7 @@ impl Component for DeleteTasksDialog {
     }
 }
 
+#[derive(Clone)]
 pub struct DuplicateUrlModal {
     pub ctx: AppCtx,
     pub pending: DuplicateUrlPending,

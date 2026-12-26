@@ -491,15 +491,4 @@ fn encode_uri_segment(seg: &str) -> String {
     out
 }
 
-/// Read plain text from the OS clipboard via `arboard`.
-pub fn read_clipboard_text() -> Option<String> {
-    let mut cb = arboard::Clipboard::new().ok()?;
-    cb.get_text().ok()
-}
-
-/// Copy plain text into the OS clipboard via `arboard`.
-pub fn write_clipboard_text(text: &str) -> bool {
-    arboard::Clipboard::new()
-        .and_then(|mut cb| cb.set_text(text.to_string()))
-        .is_ok()
-}
+pub use crate::clipboard_monitor::{read_clipboard_text, write_clipboard_text};

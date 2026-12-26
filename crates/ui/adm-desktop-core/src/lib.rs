@@ -19,6 +19,8 @@ pub mod window_types;
 #[cfg(test)]
 mod clipboard_monitor_tests;
 #[cfg(test)]
+mod ipc_client_tests;
+#[cfg(test)]
 mod native_ops_tests;
 #[cfg(test)]
 mod prefs_tests;

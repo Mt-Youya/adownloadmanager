@@ -154,7 +154,7 @@ fn workbench_switch_column_toggle_context_actions_and_quota_gauge_work() {
     );
 
     // Toggle Workbench -> Table view.
-    click_text(&mut h, "Table");
+    click_text(&mut h, "表格视图");
     assert_eq!(ctx.state.get().ui.task_view_mode, TaskViewMode::Table);
 
     // Context action dispatch emits expected MessageBody commands.

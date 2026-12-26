@@ -18,6 +18,7 @@ use crate::ui::kit::{
     subtle_button,
 };
 
+#[derive(Clone)]
 pub struct BatchIoDialog {
     pub ctx: AppCtx,
     active_tab: Signal<String>,
@@ -193,6 +194,54 @@ impl Component for BatchIoDialog {
                     10.0,
                     FlexAlign::Start,
                 ));
+                let exported = self.ctx.async_results.exported_tasks.get();
+                match exported {
+                    Some(ref data) => {
+                        body.push(muted_text(format!(
+                            "{} ({}, {} items)",
+                            b.export_preview_label, data.format, data.count
+                        )));
+                        let preview: String = data.content.chars().take(400).collect();
+                        body.push(body_text(preview));
+                        let cb_copy = Arc::clone(&self.ctx.clipboard);
+                        let content_cp = data.content.clone();
+                        let c_notice = self.ctx.clone();
+                        let copied_txt = b.copied_notice.to_string();
+                        let host_save = self.ctx.host.clone();
+                        let content_sv = data.content.clone();
+                        let ext_sv = data.format.clone();
+                        let c_saved = self.ctx.clone();
+                        let saved_txt = b.saved_file_notice.to_string();
+                        body.push(hstack(
+                            vec![
+                                subtle_button(b.copy_clipboard_btn, move || {
+                                    cb_copy.write_text(&content_cp);
+                                    c_notice.update_state(|s| {
+                                        s.ui.transient_notice = Some(copied_txt.clone());
+                                    });
+                                }),
+                                subtle_button(b.save_file_btn, move || {
+                                    let default_name = format!("adm-tasks.{ext_sv}");
+                                    if let Some(path) = (host_save.pick_save_file)(
+                                        b.save_file_btn,
+                                        &default_name,
+                                        "Export",
+                                        &[ext_sv.as_str()],
+                                    ) && std::fs::write(&path, &content_sv).is_ok()
+                                    {
+                                        c_saved.update_state(|s| {
+                                            s.ui.transient_notice = Some(saved_txt.clone());
+                                        });
+                                    }
+                                }),
+                            ],
+                            6.0,
+                            FlexAlign::Start,
+                        ));
+                    }
+                    None => body.push(muted_text(b.export_empty_hint)),
+                }
+
                 let ctx_exp = self.ctx.clone();
                 let fmt_s = self.export_format.clone();
                 let scope_s = self.export_scope.clone();
@@ -200,7 +249,7 @@ impl Component for BatchIoDialog {
                 let ctx_cancel = self.ctx.clone();
                 body.push(hstack(
                     vec![
-                        subtle_button(d.cancel, move || {
+                        subtle_button(d.close, move || {
                             ctx_cancel.update_state(|st| st.close_dialog());
                         }),
                         primary_button(b.generate_btn, move || {
@@ -215,7 +264,6 @@ impl Component for BatchIoDialog {
                                 task_ids,
                                 queue_id,
                             });
-                            ctx_exp.update_state(|st| st.close_dialog());
                         }),
                     ],
                     8.0,

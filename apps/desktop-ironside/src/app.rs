@@ -3,7 +3,6 @@
 //! and auto-update checks.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
@@ -152,15 +151,14 @@ pub fn run(launch_ctx: DesktopLaunchContext) -> Result<(), String> {
         }),
     ));
 
-    let ctx = AppCtx {
-        state: state_sig,
-        ipc: ipc.clone(),
+    let ctx = AppCtx::new(
+        state_sig,
+        ipc.clone(),
         clipboard,
-        bitmaps: bitmaps.clone(),
-        bitmap_cache: Signal::new(HashMap::new()),
-        viewport: viewport_sig.clone(),
-        host: host_actions,
-    };
+        bitmaps.clone(),
+        viewport_sig.clone(),
+        host_actions,
+    );
 
     let tray_slot: Rc<RefCell<Option<Rc<RefCell<IronsideTray>>>>> = Rc::default();
     let window_mgr: Rc<RefCell<WindowManager>> = Rc::new(RefCell::new(WindowManager::new()));
@@ -227,6 +225,7 @@ pub fn run(launch_ctx: DesktopLaunchContext) -> Result<(), String> {
                         let _ = watch_tx_events.send(snap);
                     }
                     WsEvent::Message(msg) => {
+                        ctx_events.apply_async_response(&msg);
                         let is_settings_snap = matches!(msg, MessageBody::SettingsSnapshot { .. });
                         let is_settings_msg =
                             is_settings_snap || matches!(msg, MessageBody::SettingsUpdated { .. });
@@ -264,6 +263,26 @@ pub fn run(launch_ctx: DesktopLaunchContext) -> Result<(), String> {
                             host,
                             snap.settings.drop_target_enabled,
                         );
+                        if let Some(pending_tid) = ctx_events
+                            .update_state(|st| st.ui.pending_progress_window_task_id.take())
+                        {
+                            mgr_events.borrow_mut().open_or_focus(
+                                &ctx_events,
+                                host,
+                                WindowKey::Progress(pending_tid),
+                                snap.prefs.progress_start_minimized,
+                            );
+                        }
+                        if let Some(pending_oid) =
+                            ctx_events.update_state(|st| st.ui.pending_offer_window_id.take())
+                        {
+                            mgr_events.borrow_mut().open_or_focus(
+                                &ctx_events,
+                                host,
+                                WindowKey::Offer(pending_oid),
+                                false,
+                            );
+                        }
 
                         if let Some(primary) = host.primary_handle() {
                             let title = format_window_title(
@@ -364,8 +383,11 @@ pub fn run(launch_ctx: DesktopLaunchContext) -> Result<(), String> {
             }
         })),
         on_window_close_requested: Some(Box::new(move |handle, _controller| {
-            let is_primary =
-                *primary_for_close.borrow() == Some(handle) || primary_for_close.borrow().is_none();
+            let is_primary = primary_for_close
+                .borrow()
+                .map_or(handle == ironside_platform::WindowHandle(1), |p| {
+                    p == handle
+                });
             if is_primary {
                 let close_to_tray = ctx_close.state.get().settings.close_to_tray;
                 let has_tray = tray_close.borrow().is_some();
@@ -379,8 +401,11 @@ pub fn run(launch_ctx: DesktopLaunchContext) -> Result<(), String> {
             mgr_closed.borrow_mut().on_window_closed(handle);
         })),
         on_window_resized: Some(Box::new(move |handle, logical, _scale| {
-            let is_primary = *primary_for_resize.borrow() == Some(handle)
-                || primary_for_resize.borrow().is_none();
+            let is_primary = primary_for_resize
+                .borrow()
+                .map_or(handle == ironside_platform::WindowHandle(1), |p| {
+                    p == handle
+                });
             if is_primary && logical.width > 0.0 && logical.height > 0.0 {
                 viewport_sig.set(logical);
             }

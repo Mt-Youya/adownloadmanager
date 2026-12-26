@@ -99,8 +99,16 @@ pub fn top_bar_node(ctx: &AppCtx, search_editor: &Signal<TextEditor>) -> WidgetN
             }),
             subtle_button(s.top_bar.batch_io, move || {
                 ctx_clip.update_state(|st| {
-                    st.open_dialog(ActiveDialog::ClipboardImport);
+                    st.open_dialog(ActiveDialog::BatchIo {
+                        initial_tab: BatchIoTab::Import,
+                    });
                 });
+            }),
+            subtle_button(s.batch_io.open_clipboard_btn, {
+                let c = ctx.clone();
+                move || {
+                    c.update_state(|st| st.open_dialog(ActiveDialog::ClipboardImport));
+                }
             }),
             subtle_button(s.top_bar.stop_all, move || {
                 ctx_pause

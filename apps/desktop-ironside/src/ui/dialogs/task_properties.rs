@@ -15,6 +15,7 @@ use ironside_widget::{NumberInput, Switch, TextInput, TextInputMode};
 use crate::context::AppCtx;
 use crate::ui::kit::{field_row, hstack, modal_overlay, muted_text, primary_button, subtle_button};
 
+#[derive(Clone)]
 pub struct TaskPropertiesDialog {
     pub ctx: AppCtx,
     task_id: String,

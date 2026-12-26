@@ -27,6 +27,7 @@ use connection_table::connection_table_node;
 use segment_bar::segment_bar_node;
 use zip_preview_panel::{ZipPreviewState, zip_preview_panel_node};
 
+#[derive(Clone)]
 pub struct InspectorDrawer {
     pub ctx: AppCtx,
     checksum: ChecksumState,

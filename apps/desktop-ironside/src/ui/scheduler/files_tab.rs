@@ -36,6 +36,22 @@ pub fn files_tab_node(ctx: &AppCtx, queue: &QueueDto) -> WidgetNode {
     for (idx, task) in tasks.iter().enumerate() {
         let mut btns = Vec::new();
         if idx > 0 {
+            let ipc_top = ctx.ipc.clone();
+            let qid_t = queue.queue_id.clone();
+            let ids_t = ordered_ids.clone();
+            let tid_t = task.task_id.clone();
+            btns.push(subtle_button("⤒", move || {
+                let mut reordered = ids_t.clone();
+                if let Some(pos) = reordered.iter().position(|x| x == &tid_t) {
+                    let moved = reordered.remove(pos);
+                    reordered.insert(0, moved);
+                    ipc_top.send(MessageBody::ReorderQueueTasks {
+                        queue_id: qid_t.clone(),
+                        task_ids: reordered,
+                    });
+                    ipc_top.send(MessageBody::ListTasks);
+                }
+            }));
             let ipc_up = ctx.ipc.clone();
             let qid = queue.queue_id.clone();
             let ids = ordered_ids.clone();
@@ -62,6 +78,22 @@ pub fn files_tab_node(ctx: &AppCtx, queue: &QueueDto) -> WidgetNode {
                         task_ids: reordered,
                     });
                     ipc_dn.send(MessageBody::ListTasks);
+                }
+            }));
+            let ipc_bot = ctx.ipc.clone();
+            let qid_b = queue.queue_id.clone();
+            let ids_b = ordered_ids.clone();
+            let tid_b = task.task_id.clone();
+            btns.push(subtle_button("⤓", move || {
+                let mut reordered = ids_b.clone();
+                if let Some(pos) = reordered.iter().position(|x| x == &tid_b) {
+                    let moved = reordered.remove(pos);
+                    reordered.push(moved);
+                    ipc_bot.send(MessageBody::ReorderQueueTasks {
+                        queue_id: qid_b.clone(),
+                        task_ids: reordered,
+                    });
+                    ipc_bot.send(MessageBody::ListTasks);
                 }
             }));
         }

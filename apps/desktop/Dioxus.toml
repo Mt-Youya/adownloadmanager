@@ -11,7 +11,7 @@ publisher = "ADM Contributors"
 icon = ["../../packaging/icons/adm.png", "../../packaging/icons/adm.ico", "../../packaging/icons/adm.icns"]
 short_description = "Modern cross-platform high-speed download manager"
 long_description = "ADM is a pure-Rust cross-platform download manager featuring dynamic multi-segment acceleration, HLS/DASH remuxing & live recording, Sync Queues, Download Quotas, Site Grabber, and 5-browser integration."
-copyright = "Copyright (c) ADM Contributors. MIT License."
+copyright = "Copyright (c) ADM Contributors. MIT + NO CLAUDE License 1.0 (MITNC-1.0)."
 category = "Network"
 
 [bundle.macos]
