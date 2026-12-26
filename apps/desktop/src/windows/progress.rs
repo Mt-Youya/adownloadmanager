@@ -254,7 +254,7 @@ pub fn ProgressWindow(bridge: WindowBridge, task_id: String) -> Element {
                 {render_segment_bar(&task, lang)}
 
                 // Collapsible Per-Connection Details Table
-                div { class: "overflow-hidden rounded-md border border-border bg-sidebar", "data-testid": "progress-connections-collapsible",
+                div { class: "shrink-0 overflow-hidden rounded-md border border-border bg-sidebar", "data-testid": "progress-connections-collapsible",
                     button {
                         class: "flex w-full items-center justify-between border-0 bg-transparent px-[11px] py-2 text-[12px] font-semibold text-foreground transition-colors hover:bg-accent",
                         "data-testid": "btn-toggle-connections",

@@ -314,6 +314,7 @@ fn ssr_renders_inspector_segments_connections_checksum_zip_live_and_conflict() {
     ] {
         // 1. Active segmented download with checksum & ZIP preview
         let mut st = fixture_state(lang);
+        st.ui.task_view_mode = crate::prefs::TaskViewMode::Table;
         st.select_single("t-zip");
         let html = render_shell(st.clone());
         assert!(html.contains("adm-inspector-drawer is-open"));
@@ -345,22 +346,18 @@ fn ssr_renders_inspector_segments_connections_checksum_zip_live_and_conflict() {
 }
 
 #[test]
-fn workbench_embeds_inspector_as_a_right_column_below_the_shared_task_header() {
+fn workbench_inspector_column_is_hidden_until_the_user_opens_it() {
     let mut st = fixture_state(Language::ZhCn);
     st.select_single("t-zip");
     let html = render_shell(st.clone());
 
     assert!(!html.contains("adm-modal-backdrop"));
     assert!(!html.contains("inspector-modal"));
-    assert!(!html.contains(r#"data-testid="wb-btn-inspect""#));
     assert!(!html.contains(r#"data-testid="btn-close-inspector""#));
-
-    let pane = html.find(r#"data-testid="wb-inspector-pane""#).unwrap();
-    let probe = html.find(r#"data-testid="wb-probe-bar""#).unwrap();
-    let aside = html.find(r#"data-testid="wb-detail-aside""#).unwrap();
-    let segments = html.find(r#"data-testid="inspector-segment-bar""#).unwrap();
-    assert!(pane < probe && probe < aside && aside < segments);
-    assert!(html.contains("adm-inspector-drawer is-open w-full min-h-0"));
+    assert!(html.contains(r#"data-testid="wb-btn-inspect""#));
+    assert!(html.contains("检查详情"));
+    assert!(!html.contains(r#"data-testid="wb-detail-aside""#));
+    assert!(!html.contains("adm-inspector-drawer is-open"));
 
     st.ui.task_view_mode = crate::prefs::TaskViewMode::Table;
     let table_html = render_shell(st);

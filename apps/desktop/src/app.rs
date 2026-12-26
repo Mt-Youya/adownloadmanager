@@ -1,4 +1,5 @@
 use adm_ipc::MessageBody;
+use adm_ui::UiErrorBoundary;
 use dioxus::desktop::{
     use_muda_event_handler, use_tray_icon_event_handler, DesktopContext, WindowCloseBehaviour,
 };
@@ -123,9 +124,15 @@ pub fn ShellRoot(state: Signal<DesktopState>, ipc: IpcHandle) -> Element {
                     }
                 }
             },
-            ShellFrame { state, ipc: ipc.clone() }
-            DialogHost { state, ipc: ipc.clone() }
-            PowerCountdownModal { state, ipc }
+            UiErrorBoundary { zh_cn: lang.code() == "zh-CN",
+                ShellFrame { state, ipc: ipc.clone() }
+            }
+            UiErrorBoundary { zh_cn: lang.code() == "zh-CN", compact: true,
+                DialogHost { state, ipc: ipc.clone() }
+            }
+            UiErrorBoundary { zh_cn: lang.code() == "zh-CN", compact: true,
+                PowerCountdownModal { state, ipc }
+            }
         }
     }
 }

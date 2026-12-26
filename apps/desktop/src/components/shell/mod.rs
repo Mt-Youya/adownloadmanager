@@ -59,6 +59,7 @@ pub fn ShellFrame(mut state: Signal<DesktopState>, ipc: IpcHandle) -> Element {
     drop(snap);
 
     let s = tr(lang);
+    let mut inspector_drawer_open = use_signal(|| false);
     let workbench_aside = if has_active_inspector {
         Some(rsx! {
             InspectorDrawer { state, ipc: ipc.clone(), embedded: true }
@@ -68,7 +69,9 @@ pub fn ShellFrame(mut state: Signal<DesktopState>, ipc: IpcHandle) -> Element {
     };
 
     rsx! {
-        TopBar { state, ipc: ipc.clone() }
+        adm_ui::UiErrorBoundary { zh_cn: lang == Language::ZhCn, compact: true,
+            TopBar { state, ipc: ipc.clone() }
+        }
         if let Some(info) = available_update {
             div {
                 class: "shrink-0 flex items-center justify-between gap-2.5 px-3.5 py-1.5 border-b border-primary/40 bg-accent-soft text-foreground text-[12px]",
@@ -113,9 +116,12 @@ pub fn ShellFrame(mut state: Signal<DesktopState>, ipc: IpcHandle) -> Element {
             }
         }
         div { class: "flex flex-1 min-h-0 overflow-hidden",
-            Sidebar { state, ipc: ipc.clone() }
+            adm_ui::UiErrorBoundary { zh_cn: lang == Language::ZhCn, compact: true,
+                Sidebar { state, ipc: ipc.clone() }
+            }
             main { class: "flex-1 min-w-0 flex flex-col overflow-hidden bg-background", "data-testid": "main-pane",
-                match active_view {
+                adm_ui::UiErrorBoundary { zh_cn: lang == Language::ZhCn,
+                    {match active_view {
                     ActiveView::Tasks => match task_view_mode {
                         TaskViewMode::Workbench => {
                             let wb_ipc = ipc.to_transport();
@@ -159,6 +165,14 @@ pub fn ShellFrame(mut state: Signal<DesktopState>, ipc: IpcHandle) -> Element {
                                                 task_ids: vec![tid],
                                             });
                                         })),
+                                        inspector_open: inspector_drawer_open(),
+                                        on_toggle_inspector: if has_active_inspector {
+                                            Some(EventHandler::new(move |_| {
+                                                inspector_drawer_open.set(!inspector_drawer_open());
+                                            }))
+                                        } else {
+                                            None
+                                        },
                                         detail_aside: workbench_aside,
                                     }
                                 }
@@ -167,7 +181,9 @@ pub fn ShellFrame(mut state: Signal<DesktopState>, ipc: IpcHandle) -> Element {
                         TaskViewMode::Table => rsx! {
                             div { class: "flex-1 min-h-0 flex overflow-hidden relative",
                                 TaskTable { state, ipc: ipc.clone() }
-                                InspectorDrawer { state, ipc: ipc.clone() }
+                                adm_ui::UiErrorBoundary { zh_cn: lang == Language::ZhCn, compact: true,
+                                    InspectorDrawer { state, ipc: ipc.clone() }
+                                }
                             }
                         },
                     },
@@ -176,6 +192,7 @@ pub fn ShellFrame(mut state: Signal<DesktopState>, ipc: IpcHandle) -> Element {
                     ActiveView::Publish => rsx! { PublishWorkbench { state, ipc: ipc.clone() } },
                     ActiveView::Accounts => rsx! { AccountsWorkbench { state, ipc: ipc.clone() } },
                     ActiveView::Settings => rsx! { SettingsCenter { state, ipc: ipc.clone() } },
+                }}
                 }
                 footer { class: "h-7 shrink-0 px-3.5 border-t border-border bg-sidebar flex items-center justify-between text-[11.5px] text-muted-foreground",
                     span { class: "num",

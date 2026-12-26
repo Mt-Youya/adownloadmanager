@@ -44,7 +44,7 @@ pub fn compute_segment_visuals(
         total_bytes.filter(|&t| t > 0).unwrap_or(inclusive_max_end)
     }
     .max(1) as f64;
-    let min_width = if indexed { 0.0 } else { 0.4 };
+    let min_width: f64 = if indexed { 0.0 } else { 0.4 };
 
     segments
         .iter()
@@ -65,8 +65,9 @@ pub fn compute_segment_visuals(
                 (raw_len, raw_done)
             };
             let left_pct = ((seg.start as f64 / span) * 100.0).clamp(0.0, 100.0);
-            let total_pct =
-                ((seg_len as f64 / span) * 100.0).clamp(min_width, 100.0 - left_pct);
+            let max_width = (100.0 - left_pct).max(0.0);
+            let total_pct = ((seg_len as f64 / span) * 100.0)
+                .clamp(min_width.min(max_width), max_width);
             let filled_pct = if seg_len == 0 {
                 100.0
             } else {
@@ -230,5 +231,42 @@ mod tests {
         assert!((visuals[19].left_pct - 19.0).abs() < 0.01);
         assert!((visuals[19].total_pct - 1.0).abs() < 0.01);
         assert!(visuals[20].filled_pct.abs() < 0.01);
+    }
+
+    #[test]
+    fn segments_past_the_timeline_tip_never_panic_or_overflow_the_bar() {
+        let segments = vec![
+            SegmentDto {
+                id: 1,
+                start: 997,
+                current: 1000,
+                end: 1007,
+                state: "active".into(),
+                detail_state: "receiving".into(),
+                downloaded_bytes: 3,
+                speed_bps: 1024,
+                stolen_from: None,
+                worker_id: None,
+            },
+            SegmentDto {
+                id: 2,
+                start: 1000,
+                current: 1000,
+                end: 1010,
+                state: "pending".into(),
+                detail_state: "pending".into(),
+                downloaded_bytes: 0,
+                speed_bps: 0,
+                stolen_from: None,
+                worker_id: None,
+            },
+        ];
+
+        let visuals = compute_segment_visuals(&segments, Some(1000));
+        assert_eq!(visuals.len(), 2);
+        for visual in visuals {
+            assert!(visual.left_pct <= 100.0);
+            assert!((visual.left_pct + visual.total_pct - 100.0).abs() < 0.01);
+        }
     }
 }

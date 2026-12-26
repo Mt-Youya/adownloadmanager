@@ -25,7 +25,7 @@ pub fn workbench_bundle_css() -> String {
 
 pub use components::{
     MobileShellRoot, ProbeCommandBar, SegmentStripPanel, TaskQueueColumn, TraceTerminalCard,
-    WorkbenchPanel,
+    UiErrorBoundary, WorkbenchPanel,
 };
 pub use state::{MobileTab, WorkbenchAppState};
 pub use transport::{AdmTransport, NoopTransport, TransportHandle};

@@ -332,6 +332,7 @@ fn ssr_renders_progress_window_standard_and_live_recording_in_zh_and_en() {
         assert!(dl_html.contains(r#"data-testid="window-progress""#));
         assert!(dl_html.contains(r#"data-testid="inspector-segment-bar""#));
         assert!(dl_html.contains(r#"data-testid="btn-toggle-connections""#));
+        assert!(dl_html.contains(r#"class="shrink-0 overflow-hidden rounded-md border border-border bg-sidebar""#));
         assert!(dl_html.contains(r#"data-testid="btn-progress-pin""#));
         assert!(dl_html.contains(r#"data-testid="btn-progress-pause""#));
         assert!(dl_html.contains(r#"data-testid="btn-progress-cancel""#));

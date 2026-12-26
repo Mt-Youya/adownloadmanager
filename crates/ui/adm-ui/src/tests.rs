@@ -181,6 +181,28 @@ fn workbench_renders_delete_button_only_when_host_provides_callback() {
 }
 
 #[test]
+fn workbench_inspector_is_opt_in_and_toggles_its_label() {
+    let closed = dioxus_ssr::render_element(rsx! {
+        WorkbenchInspectorHarness { open: false }
+    });
+    assert!(closed.contains(r#"data-testid="wb-btn-inspect""#));
+    assert!(closed.contains("检查详情"));
+    assert!(closed.contains(r#"aria-expanded="false""#));
+    assert!(!closed.contains(r#"data-testid="wb-detail-aside""#));
+    assert!(!closed.contains("stub-inspector"));
+
+    let open = dioxus_ssr::render_element(rsx! {
+        WorkbenchInspectorHarness { open: true }
+    });
+    assert!(open.contains("收起详情"));
+    assert!(open.contains(r#"aria-expanded="true""#));
+    assert!(open.contains(r#"data-testid="wb-detail-aside""#));
+    assert!(open.contains("stub-inspector"));
+    let pane = open.find(r#"data-testid="wb-inspector-pane""#).unwrap();
+    assert!(pane < open.find("stub-inspector").unwrap());
+}
+
+#[test]
 fn failed_task_rate_badge_is_short_and_does_not_expand_the_queue_row() {
     let mut task = demo_workbench_tasks().remove(0);
     task.status = "failed: HTTP error: HTTP status client error (403 Forbidden) for url (https://cdn.example.test/video.ts)".into();
@@ -327,6 +349,35 @@ fn WorkbenchDeleteHarness(with_delete: bool) -> Element {
             on_new_download: move |_| {},
             on_switch_to_table: None,
             on_delete_task,
+        }
+    }
+}
+
+#[component]
+fn WorkbenchInspectorHarness(open: bool) -> Element {
+    rsx! {
+        WorkbenchPanel {
+            app_label: "adm-desktop",
+            endpoint_label: "ws://127.0.0.1:17890",
+            tasks: demo_workbench_tasks(),
+            selected_id: Some("iso".to_string()),
+            search_query: "",
+            total_speed_bps: 0,
+            total_connections: 0,
+            zh_cn: true,
+            mobile_detail_open: false,
+            show_chrome: false,
+            show_table_switch: false,
+            ipc: TransportHandle::noop(),
+            on_select: move |_| {},
+            on_search: move |_| {},
+            on_mobile_back: move |_| {},
+            on_new_download: move |_| {},
+            on_switch_to_table: None,
+            on_delete_task: None,
+            inspector_open: open,
+            on_toggle_inspector: Some(EventHandler::new(|_: ()| {})),
+            detail_aside: Some(rsx! { div { "data-testid": "stub-inspector", "详情" } }),
         }
     }
 }

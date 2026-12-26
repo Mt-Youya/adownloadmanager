@@ -4,6 +4,7 @@
 use adm_ipc::{is_active_task_status, MessageBody, TaskStatusDto};
 use dioxus::prelude::*;
 
+use crate::components::error_boundary::UiErrorBoundary;
 use crate::components::segment_strip::SegmentStripPanel;
 use crate::components::task_queue::TaskQueueColumn;
 use crate::components::trace_terminal::{ProbeCommandBar, TraceTerminalCard};
@@ -36,6 +37,10 @@ pub fn WorkbenchPanel(
     on_new_download: EventHandler<()>,
     on_switch_to_table: Option<EventHandler<()>>,
     on_delete_task: Option<EventHandler<String>>,
+    #[props(default)]
+    inspector_open: bool,
+    #[props(default)]
+    on_toggle_inspector: Option<EventHandler<()>>,
     #[props(default)]
     detail_aside: Option<Element>,
 ) -> Element {
@@ -133,11 +138,13 @@ pub fn WorkbenchPanel(
                 }
             } else {
                 div { class: "flex-1 min-h-0 flex overflow-hidden max-[960px]:flex-col",
-                    TaskQueueColumn {
-                        tasks: tasks.clone(),
-                        selected_id: effective_selected_id,
-                        zh_cn,
-                        on_select,
+                    UiErrorBoundary { zh_cn, compact: true,
+                        TaskQueueColumn {
+                            tasks: tasks.clone(),
+                            selected_id: effective_selected_id,
+                            zh_cn,
+                            on_select,
+                        }
                     }
 
                     if let Some(task) = active_task {
@@ -184,6 +191,28 @@ pub fn WorkbenchPanel(
                                             }
                                         }
                                         div { class: "inline-flex flex-wrap items-center gap-2",
+                                            if let Some(ref toggle_inspector) = on_toggle_inspector {
+                                                {
+                                                    let cb = *toggle_inspector;
+                                                    let lbl = if inspector_open {
+                                                        if zh_cn { "收起详情" } else { "Hide details" }
+                                                    } else if zh_cn {
+                                                        "检查详情"
+                                                    } else {
+                                                        "Inspect"
+                                                    };
+                                                    rsx! {
+                                                        button {
+                                                            r#type: "button",
+                                                            class: "{WB_BTN}",
+                                                            "data-testid": "wb-btn-inspect",
+                                                            "aria-expanded": if inspector_open { "true" } else { "false" },
+                                                            onclick: move |_| cb.call(()),
+                                                            "{lbl}"
+                                                        }
+                                                    }
+                                                }
+                                            }
                                             if let Some(ref delete_task) = on_delete_task {
                                                 {
                                                     let cb = *delete_task;
@@ -250,15 +279,23 @@ pub fn WorkbenchPanel(
                                     }
                                     div { class: "flex-1 min-h-0 flex flex-col gap-4 overflow-hidden px-[clamp(14px,1.5vw,24px)] pb-[clamp(14px,1.5vw,24px)] min-[1100px]:flex-row",
                                         div { class: "flex-1 min-w-0 min-h-0 overflow-y-auto flex flex-col gap-4 pb-2 pr-1",
-                                            ProbeCommandBar { task: task.clone() }
-                                            SegmentStripPanel { task: task.clone(), zh_cn }
-                                            TraceTerminalCard { task: task.clone(), zh_cn }
+                                            UiErrorBoundary { zh_cn, compact: true,
+                                                ProbeCommandBar { task: task.clone() }
+                                            }
+                                            UiErrorBoundary { zh_cn, compact: true,
+                                                SegmentStripPanel { task: task.clone(), zh_cn }
+                                            }
+                                            UiErrorBoundary { zh_cn, compact: true,
+                                                TraceTerminalCard { task: task.clone(), zh_cn }
+                                            }
                                         }
-                                        if let Some(aside) = detail_aside {
-                                            div {
-                                                class: "w-full min-h-0 shrink-0 overflow-y-auto pb-2 min-[1100px]:w-[360px] min-[1100px]:border-l min-[1100px]:border-border min-[1100px]:pl-4 max-[1100px]:max-h-[420px]",
-                                                "data-testid": "wb-detail-aside",
-                                                {aside}
+                                        if inspector_open {
+                                            if let Some(aside) = detail_aside {
+                                                div {
+                                                    class: "w-full min-h-0 shrink-0 overflow-y-auto pb-2 min-[1100px]:w-[360px] min-[1100px]:border-l min-[1100px]:border-border min-[1100px]:pl-4 max-[1100px]:max-h-[420px]",
+                                                    "data-testid": "wb-detail-aside",
+                                                    UiErrorBoundary { zh_cn, compact: true, {aside} }
+                                                }
                                             }
                                         }
                                     }
