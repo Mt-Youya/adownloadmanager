@@ -934,12 +934,29 @@
         })
         .then((resp) => {
           const fb = globalThis.AdmPanelModel?.formatDownloadFeedback(resp, isLive, t)
+          if (resp?.downsubRecommended) {
+            if (fb) this.showToast(fb.text, true)
+            this.revealSubtitleFallback()
+            return
+          }
           if (fb) this.showToast(fb.text, fb.isError)
         })
         .catch((err) => {
           const fb = globalThis.AdmPanelModel?.formatDownloadFeedback({ ok: false, error: String(err) }, isLive, t)
           if (fb) this.showToast(fb.text, true)
         })
+    }
+
+    async revealSubtitleFallback() {
+      if (this.subRenderer) this.subRenderer.highlightDownSub = true
+      if (!this.menuEl) return
+      if (!this.menuOpen) {
+        this.menuOpen = true
+        this.refreshPosition()
+        this.updateMenuPlacement()
+        this.menuEl.classList.add("open")
+      }
+      await this.renderMenu()
     }
   }
 

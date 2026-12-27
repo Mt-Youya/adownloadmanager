@@ -182,7 +182,7 @@ impl DesktopTray {
 
 /// Decode the official ADM brand PNG and resize it to a tray/window icon.
 pub fn brand_icon_rgba(size: u32) -> (Vec<u8>, u32, u32) {
-    let decoded = image::load_from_memory(include_bytes!("../../../packaging/icons/adm.png"))
+    let decoded = image::load_from_memory(include_bytes!("../../../../packaging/icons/adm.png"))
         .expect("valid embedded ADM PNG icon")
         .to_rgba8();
     let resized = image::imageops::resize(
@@ -204,11 +204,6 @@ fn build_tray_icon() -> Option<Icon> {
     Icon::from_rgba(rgba, w, h).ok()
 }
 
-pub fn build_window_icon() -> Option<dioxus::desktop::tao::window::Icon> {
-    let (rgba, w, h) = brand_icon_rgba(64);
-    dioxus::desktop::tao::window::Icon::from_rgba(rgba, w, h).ok()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -224,6 +219,5 @@ mod tests {
             pixels.iter().any(|p| p[3] > 200 && p[0] > 180 && p[1] < 150 && p[2] < 120),
             "official orange brand diamond is present"
         );
-        assert!(build_window_icon().is_some());
     }
 }

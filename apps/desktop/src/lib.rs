@@ -4,6 +4,7 @@ pub mod components;
 pub mod icons;
 pub mod ipc_handle;
 pub mod styles;
+pub mod window_icon;
 pub mod window_ops;
 pub mod windows;
 

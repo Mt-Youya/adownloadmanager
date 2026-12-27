@@ -20,6 +20,9 @@
   "btn_download_selected": {
     "message": "Download Selected"
   },
+  "btn_download_subtitle": {
+    "message": "Download Subtitle"
+  },
   "btn_hide_quality": {
     "message": "Hide Options"
   },
@@ -152,8 +155,20 @@
   "panel_streams_header": {
     "message": "Detected streams & files"
   },
+  "panel_subtitle_badge": {
+    "message": "Subtitle"
+  },
+  "panel_subtitle_download_failed": {
+    "message": "Subtitle download failed"
+  },
+  "panel_subtitle_downloaded": {
+    "message": "Subtitle downloaded"
+  },
   "panel_subtitle_label": {
     "message": "Subtitle"
+  },
+  "panel_subtitle_link_invalid": {
+    "message": "Subtitle link is no longer valid — use the DownSub fallback"
   },
   "panel_subtitle_none": {
     "message": "Subtitle: None"

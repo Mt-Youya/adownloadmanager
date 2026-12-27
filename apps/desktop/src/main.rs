@@ -94,7 +94,7 @@ fn main() {
         // ADM uses the tray-icon menu; Dioxus's default menu is unused and its
         // Windows subclass keeps a raw pointer to a moved menu.
         .with_menu(None::<dioxus::desktop::muda::Menu>)
-        .with_icon(adm_desktop::tray::build_window_icon().expect("valid ADM window icon"))
+        .with_icon(adm_desktop::window_icon::build_window_icon().expect("valid ADM window icon"))
         .with_window(window)
         .with_close_behaviour(WindowCloseBehaviour::WindowHides)
         .with_tray_icon_show_window_on_click(false);

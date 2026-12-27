@@ -18,6 +18,10 @@
   "panel_audio_label": "音轨",
   "panel_subtitle_label": "字幕",
   "panel_subtitle_none": "字幕：无",
+  "panel_subtitle_badge": "字幕",
+  "panel_subtitle_downloaded": "字幕已下载",
+  "panel_subtitle_link_invalid": "字幕链接已失效，请使用 DownSub 兜底获取",
+  "panel_subtitle_download_failed": "字幕下载失败",
   "panel_drm_protected": "受 DRM 保护",
   "selection_bubble_download": "使用 ADM 批量下载 {count} 个链接",
   "selection_bubble_dismiss": "关闭"

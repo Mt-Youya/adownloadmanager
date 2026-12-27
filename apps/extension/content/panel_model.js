@@ -199,10 +199,14 @@
       const kindUpper = String(entry.mediaKind || "MEDIA").toUpperCase()
       const sizeLabel = formatBytesShort(entry.sizeBytes)
       const isManifest = filterApi ? filterApi.isManifestKind(entry.mediaKind) : false
-      const isSubtitle = filterApi ? filterApi.isSubtitleKind(entry.mediaKind) : false
+      const isSubtitle = filterApi
+        ? filterApi.isSubtitleMediaEntry
+          ? filterApi.isSubtitleMediaEntry(entry)
+          : filterApi.isSubtitleKind(entry.mediaKind)
+        : entry.mediaKind === "vtt" || entry.mediaKind === "srt"
       const isAudio = filterApi ? filterApi.isAudioKind(entry.mediaKind, entry.mime) : false
       const category = isManifest ? "stream" : isSubtitle ? "subtitle" : isAudio ? "audio" : "video"
-      const badge = entry.isLive ? `LIVE · ${kindUpper}` : kindUpper
+      const badge = entry.isLive ? `LIVE · ${kindUpper}` : isSubtitle ? `${kindUpper} · 字幕` : kindUpper
       const pairedSuffix = entry.pairedAudioUrl ? "+音轨" : ""
       const detail = [entry.label || sizeLabel || "", pairedSuffix].filter(Boolean).join(" ")
       const shortLabel = detail ? `${badge} · ${detail}` : badge
@@ -229,6 +233,11 @@
     const mediaUrl = entry?.mediaUrl || probeResult?.manifest_url || ""
     const kind = String(entry?.mediaKind || "").toLowerCase()
     const isManifest = filterApi ? filterApi.isManifestKind(kind) : kind === "hls" || kind === "dash"
+    const isSubtitle = filterApi
+      ? filterApi.isSubtitleMediaEntry
+        ? filterApi.isSubtitleMediaEntry(entry)
+        : filterApi.isSubtitleKind(kind)
+      : kind === "vtt" || kind === "srt"
     const durationSeconds = presentation
       ? presentation.resolveDurationSeconds(probeResult, entry)
       : Number(probeResult?.duration_secs) || Number(entry?.durationSeconds) || null
@@ -241,7 +250,7 @@
         : entry?.enrichedFilename || entry?.filename || entry?.pageTitle || "media"
       const sizeLabel = formatBytesShort(entry?.sizeBytes)
       const sizePart = sizeLabel ? ` (${sizeLabel})` : ""
-      const tag = String(kind || "FILE").toUpperCase()
+      const tag = isSubtitle ? `字幕 · ${String(kind || "FILE").toUpperCase()}` : String(kind || "FILE").toUpperCase()
       const labelPart = entry?.label ? ` · ${entry.label}` : ""
       const pairedUrl = entry?.pairedAudioUrl || null
       if (pairedUrl) {
@@ -283,7 +292,7 @@
         drmMessage: null,
         isLive: false,
         isStandalone: true,
-        downloadKind: "file",
+        downloadKind: isSubtitle ? "subtitle" : "file",
         suggestedTitle: filename,
         audioTracks: [],
         subtitleTracks: [],
@@ -539,17 +548,53 @@
     if (!resp || resp.ok === false) {
       const raw = String(resp?.error || "")
       const disconnected = /disconnected|not connected|daemon/i.test(raw)
+      if (resp?.downsubRecommended) {
+        return {
+          isError: true,
+          text: t(
+            "panel_subtitle_link_invalid",
+            "Subtitle link is no longer valid — use the DownSub fallback",
+          ),
+        }
+      }
+      if (disconnected) {
+        return {
+          isError: true,
+          text: t("panel_err_disconnected", "ADM is not connected — please launch ADM"),
+        }
+      }
+      if (resp?.subtitle && /^subtitle download failed$/i.test(raw.trim())) {
+        return {
+          isError: true,
+          text: t("panel_subtitle_download_failed", "Subtitle download failed"),
+        }
+      }
       return {
         isError: true,
-        text: disconnected
-          ? t("panel_err_disconnected", "ADM is not connected — please launch ADM")
-          : raw || t("panel_err_download_failed", "Failed to send download to ADM"),
+        text: raw || t("panel_err_download_failed", "Failed to send download to ADM"),
       }
     }
     if (isLive) return { isError: false, text: `🔴 ${t("panel_live_started", "Live recording started in ADM")}` }
     if (resp.pendingConfirmation)
       return { isError: false, text: `✓ ${t("panel_offer_opened", "Opened download confirmation in ADM")}` }
-    if (resp.accepted) return { isError: false, text: `✓ ${t("panel_download_started", "Download started in ADM")}` }
+    if (resp.subtitle && resp.downsubRecommended) {
+      return {
+        isError: true,
+        text: t(
+          "panel_subtitle_link_invalid",
+          "Subtitle link is no longer valid — use the DownSub fallback",
+        ),
+      }
+    }
+    if (resp.accepted) {
+      const fallbackSuffix = resp.subtitle && resp.fallbackUsed ? ` (${resp.fallbackUsed})` : ""
+      return {
+        isError: false,
+        text: resp.subtitle
+          ? `✓ ${t("panel_subtitle_downloaded", "Subtitle downloaded")}${fallbackSuffix}`
+          : `✓ ${t("panel_download_started", "Download started in ADM")}`,
+      }
+    }
     return { isError: true, text: resp.reason || t("panel_err_download_failed", "Failed to send download to ADM") }
   }
 

@@ -135,6 +135,41 @@
     return SUBTITLE_KINDS.has(String(kind || "").toLowerCase())
   }
 
+  function isSubtitleMediaEntry(entry) {
+    if (!entry) return false
+    if (entry.isSubtitle === true) return true
+    if (isSubtitleKind(entry.mediaKind)) return true
+    const mime = String(entry.mime || "")
+      .split(";")[0]
+      .trim()
+      .toLowerCase()
+    if (mime === "text/vtt" || mime === "application/x-subrip" || mime === "text/srt") return true
+    const ext = extractUrlExtension(entry.mediaUrl || "")
+    return ext === "vtt" || ext === "srt"
+  }
+
+  function buildSubtitleTrackFromEntry(entry) {
+    const url = String(entry?.mediaUrl || entry?.url || "").trim()
+    const ext = extractUrlExtension(url)
+    const kind = String(entry?.mediaKind || "").toLowerCase()
+    const formatHint = isSubtitleKind(kind) ? kind : isSubtitleKind(ext) ? ext : "vtt"
+    const rawLabel = String(entry?.label || entry?.enrichedTitle || entry?.pageTitle || "").trim()
+    return {
+      id: `media_entry_${formatHint}_${url.slice(-24)}`,
+      url,
+      language: "und",
+      label: rawLabel || `Subtitle (${formatHint.toUpperCase()})`,
+      source_kind: "generic",
+      format_hint: formatHint,
+      is_default: false,
+      is_translatable: false,
+      base_track_id: null,
+      target_language: null,
+      protocol: "generic",
+      headers: entry?.headers && typeof entry.headers === "object" ? { ...entry.headers } : {},
+    }
+  }
+
   function isAudioKind(kind, contentType) {
     const k = String(kind || "").toLowerCase()
     if (AUDIO_KINDS.has(k)) return true
@@ -561,6 +596,8 @@
     normalizeMediaPanelSettings,
     isManifestKind,
     isSubtitleKind,
+    isSubtitleMediaEntry,
+    buildSubtitleTrackFromEntry,
     isAudioKind,
     extractUrlExtension,
     parseContentLengthFromHeaders,
