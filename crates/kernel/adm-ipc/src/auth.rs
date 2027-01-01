@@ -1,4 +1,4 @@
-use rand::RngCore;
+use rand::Rng;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::{Path, PathBuf};

@@ -3,6 +3,7 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use adm_desktop_core::i18n::Language;
 use adm_desktop_core::state::{ActiveDialog, ActiveView};
@@ -34,9 +35,9 @@ impl IronsideTray {
         // `muda::MenuEvent` handlers run on a global callback; resolve menu IDs on the UI thread
         // by forwarding the raw `MenuId` string via `AppEvent::TrayMenuId`.
         drop(holder_menu);
-        MenuEvent::set_event_handler(Some(move |ev: MenuEvent| {
+        MenuEvent::set_event_handler(Some(Arc::new(move |ev: MenuEvent| {
             let _ = menu_proxy.send_custom(AppEvent::TrayMenuId(ev.id().0.clone()));
-        }));
+        })));
         TrayIconEvent::set_event_handler(Some(move |ev: TrayIconEvent| {
             if let Some(action) = DesktopTray::action_for_tray_event(&ev) {
                 let _ = proxy.send_custom(AppEvent::Tray(action));
