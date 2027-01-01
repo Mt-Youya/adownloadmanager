@@ -5,7 +5,7 @@ use adm_desktop_core::bootstrap::{
     ensure_daemon_auto_launched, init_portable_mode,
 };
 use clap::Parser;
-use tracing::error;
+use tracing::{error, warn};
 
 fn main() {
     tracing_subscriber::fmt()
@@ -27,6 +27,9 @@ fn main() {
         }
     };
 
+    if let Err(error) = adm_platform::clear_daemon_stopped_by_user() {
+        warn!(%error, "failed to clear daemon stop marker before launch");
+    }
     ensure_daemon_auto_launched(cli.port);
 
     let launch_ctx = DesktopLaunchContext::from_cli(&cli);
