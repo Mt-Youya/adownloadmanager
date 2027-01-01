@@ -34,7 +34,7 @@ export const DOC_PAGES: DocPage[] = [
         {
           heading: "架构概览",
           paragraphs: [
-            "ADM 由单实例后台守护进程 adm-daemon（承载动态多段下载引擎、队列调度器、站点抓取器、SQLite WAL 存储与插件沙箱）和纯 Rust Dioxus 0.7 桌面端 adm-desktop 构成。",
+            "ADM 由单实例后台守护进程 adm-daemon（承载动态多段下载引擎、队列调度器、站点抓取器、SQLite WAL 存储与插件沙箱）和纯 Rust Ironside 0.7 GPU 桌面端 adm-desktop 构成。",
             "桌面端与浏览器扩展通过本地 WebSocket（ws://127.0.0.1:17890，带 Bearer Token 与 Origin 校验）及 Native Messaging 本地套接字双通道通信。",
           ],
         },
@@ -60,7 +60,7 @@ cargo run -p adm-daemon -- media "https://example.com/master.m3u8" -f "video.mp4
         {
           heading: "Architecture Overview",
           paragraphs: [
-            "ADM separates a single-instance background daemon (adm-daemon) owning the dynamic work-stealing engine, scheduler, SQLite WAL store, and plugin sandboxes from the pure-Rust Dioxus 0.7 desktop UI (adm-desktop).",
+            "ADM separates a single-instance background daemon (adm-daemon) owning the dynamic work-stealing engine, scheduler, SQLite WAL store, and plugin sandboxes from the pure-Rust Ironside 0.7 GPU desktop UI (adm-desktop).",
             "Both the desktop UI and the 5-browser MV3 extension communicate over authenticated local WebSocket (ws://127.0.0.1:17890) with Native Messaging local socket fallback.",
           ],
         },
@@ -91,8 +91,8 @@ cargo run -p adm-daemon -- media "https://example.com/master.m3u8" -f "video.mp4
       en: "Portable Mode",
     },
     summary: {
-      "zh-CN": "零配置隔离所有运行数据、SQLite 数据库、插件与 WebView 缓存，不写入系统用户目录。",
-      en: "Isolate SQLite, IPC tokens, plugins, and WebView cache without touching OS user directories.",
+      "zh-CN": "零配置隔离所有运行数据、SQLite 数据库、IPC 令牌与插件，不写入系统用户目录。",
+      en: "Isolate SQLite, IPC tokens, plugins, and runtime state without touching OS user directories.",
     },
     sections: {
       "zh-CN": [
@@ -100,7 +100,7 @@ cargo run -p adm-daemon -- media "https://example.com/master.m3u8" -f "video.mp4
           heading: "解析优先级",
           paragraphs: [
             "ADM 按以下顺序决定数据目录位置：1) 启动参数 --data-dir；2) 环境变量 ADM_DATA_DIR；3) 同级目录存在空的 portable.flag 文件（隔离至 <exe_dir>/data/）。",
-            "开启便携模式后，adm.db、ipc_token、锁文件、本地插件目录（plugins/）和 WebView 缓存均严格收敛在目标目录中，适合 U 盘随身携带或多环境测试。",
+            "开启便携模式后，adm.db、ipc_token、锁文件、本地插件目录（plugins/）与运行配置均严格收敛在目标目录中，适合 U 盘随身携带或多环境测试。",
           ],
           code: {
             language: "bash",
@@ -117,7 +117,7 @@ touch ./portable.flag
           heading: "Resolution Precedence",
           paragraphs: [
             "ADM resolves its runtime directory in strict priority: 1) --data-dir CLI flag; 2) ADM_DATA_DIR environment variable; 3) an empty portable.flag next to adm-desktop and adm-daemon (isolates under <exe_dir>/data/).",
-            "All SQLite state, IPC bearer tokens, user plugins, and WebView caches stay self-contained inside that directory.",
+            "All SQLite state, IPC bearer tokens, lock files, user plugins, and local preferences stay self-contained inside that directory.",
           ],
           code: {
             language: "bash",
@@ -146,14 +146,14 @@ touch ./portable.flag
         {
           heading: "构建双目标扩展包",
           paragraphs: [
-            "仓库内 extension/ 零外部 npm 运行时依赖，直接通过 Node.js 脚本构建 Chromium 与 Firefox 两套符合 MV3 CSP 规范的扩展目录。",
+            "仓库内 apps/extension/ 零外部 npm 运行时依赖，直接通过 Node.js 脚本构建 Chromium 与 Firefox 两套符合 MV3 CSP 规范的扩展目录。",
           ],
           code: {
             language: "bash",
-            content: `node extension/build.mjs
+            content: `node apps/extension/build.mjs
 # 产物：
-#   extension/dist/chromium/ -> Chrome / Edge / Brave / Opera 开发者模式加载
-#   extension/dist/firefox/  -> Firefox about:debugging 临时加载
+#   apps/extension/dist/chromium/ -> Chrome / Edge / Brave / Opera 开发者模式加载
+#   apps/extension/dist/firefox/  -> Firefox about:debugging 临时加载
 
 # 注册 Native Messaging Host 兜底通道
 cargo run -p adm-daemon -- install-native-host --browser all --extension-id "<YOUR_EXTENSION_ID>"`,
@@ -170,14 +170,14 @@ cargo run -p adm-daemon -- install-native-host --browser all --extension-id "<YO
         {
           heading: "Build Dual-Target MV3 Packages",
           paragraphs: [
-            "The zero-dependency extension/ directory builds both Chromium and Firefox MV3 artifacts strictly complying with Manifest V3 CSP.",
+            "The zero-dependency apps/extension/ directory builds both Chromium and Firefox MV3 artifacts strictly complying with Manifest V3 CSP.",
           ],
           code: {
             language: "bash",
-            content: `node extension/build.mjs
+            content: `node apps/extension/build.mjs
 # Outputs:
-#   extension/dist/chromium/ -> Load unpacked in Chrome / Edge / Brave / Opera
-#   extension/dist/firefox/  -> Load temporary add-on in Firefox (about:debugging)
+#   apps/extension/dist/chromium/ -> Load unpacked in Chrome / Edge / Brave / Opera
+#   apps/extension/dist/firefox/  -> Load temporary add-on in Firefox (about:debugging)
 
 # Register Native Messaging Host fallback
 cargo run -p adm-daemon -- install-native-host --browser all --extension-id "<YOUR_EXTENSION_ID>"`,
@@ -280,11 +280,18 @@ cargo run -p adm-daemon -- install-native-host --browser all --extension-id "<YO
       en: "Changelog",
     },
     summary: {
-      "zh-CN": "跟踪 ADM 引擎、桌面客户端、5 浏览器扩展与插件中心的版本演进。",
-      en: "Track releases across the ADM Rust engine, Dioxus desktop client, MV3 extension, and Plugin Hub.",
+      "zh-CN": "跟踪 ADM 引擎、Ironside 桌面客户端、5 浏览器扩展与插件中心的版本演进。",
+      en: "Track releases across the ADM Rust engine, Ironside desktop client, MV3 extension, and Plugin Hub.",
     },
     sections: {
       "zh-CN": [
+        {
+          heading: "v0.1.1（2027-01）",
+          paragraphs: [
+            "• 全面迁移至纯 Rust GPU 自绘框架 Ironside 0.7，移除桌面与移动端系统 WebView 依赖，共享 adm-ui 工作台组件层。",
+            "• 重整为 14-crate 分层纯 Rust 工作空间（kernel / runtime / ui / apps 与 xtask 门禁），支持零 JIT 移动端特性矩阵。",
+          ],
+        },
         {
           heading: "v0.1.0（2026-12）",
           paragraphs: [
@@ -296,9 +303,16 @@ cargo run -p adm-daemon -- install-native-host --browser all --extension-id "<YO
       ],
       en: [
         {
+          heading: "v0.1.1 (2027-01)",
+          paragraphs: [
+            "• Migrated all desktop, mobile, and shared adm-ui surfaces to the pure-Rust GPU-rendered Ironside 0.7 framework with zero system WebView dependency.",
+            "• Reorganized into a 14-crate layered Rust workspace (kernel / runtime / ui / apps plus xtask) with a zero-JIT mobile feature matrix.",
+          ],
+        },
+        {
           heading: "v0.1.0 (2026-12)",
           paragraphs: [
-            '• Shipped the 9-crate pure-Rust workspace with Cargo resolver = "3" and Dioxus 0.7 desktop UI.',
+            '• Shipped the initial 9-crate pure-Rust workspace with Cargo resolver = "3" and Dioxus 0.7 desktop UI.',
             "• Launched the Unified Plugin Platform (ADR-0012) supporting declarative, js, ts (oxc + boa_engine), and wasm (wasmtime WIT), including builtin.douyin.",
             "• Launched the official ADM website and ADM Plugin Hub on TanStack Start + Cloudflare Workers + D1 + R2.",
           ],
