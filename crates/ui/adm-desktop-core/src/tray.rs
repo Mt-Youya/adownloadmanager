@@ -17,7 +17,7 @@ pub enum TrayAction {
 }
 
 /// Native OS system tray with 7 interactive actions and live speed tooltip.
-/// Events are dispatched through Dioxus Desktop's `use_tray_menu_event_handler`
+/// Events are dispatched through `muda::MenuEvent` / `tray_icon::TrayIconEvent` handlers.
 /// and `use_tray_icon_event_handler` hooks.
 pub struct DesktopTray {
     tray: TrayIcon,

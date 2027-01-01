@@ -1,56 +1,87 @@
-//! Live Probe command bar and `$` Daemon Trace terminal card matching the official website UI.
+//! Live Probe command bar and `$` Daemon Trace terminal card built with `ironside::rsx!`.
 
-use adm_ipc::{is_active_task_status, TaskStatusDto};
-use dioxus::prelude::*;
+use adm_ipc::TaskStatusDto;
+use ironside::prelude::*;
 
 use crate::segments::derive_terminal_lines;
 
-#[component]
-pub fn ProbeCommandBar(task: TaskStatusDto) -> Element {
-    let active = is_active_task_status(&task.status);
+pub struct ProbeCommandBar {
+    pub task: TaskStatusDto,
+}
+
+impl ProbeCommandBar {
+    pub fn new(task: TaskStatusDto) -> Self {
+        Self { task }
+    }
+}
+
+impl Component for ProbeCommandBar {
+    fn build(&self, _ctx: &mut BuildContext) -> WidgetNode {
+        probe_command_bar_node(&self.task)
+    }
+}
+
+pub fn probe_command_bar_node(task: &TaskStatusDto) -> WidgetNode {
     let summary = task
         .probe_summary
         .clone()
         .unwrap_or_else(|| format!("{} ({})", task.status, task.filename));
 
     rsx! {
-        div {
-            class: "flex shrink-0 items-start gap-[7px] px-3 py-2 rounded-md border border-terminal-border bg-foreground/5 font-mono text-[12px] text-terminal-foreground",
-            "data-testid": "wb-probe-bar",
-            span { class: "shrink-0 text-primary font-semibold select-none", "$" }
-            span { class: "min-w-0 wrap-break-word", "adm probe -> {summary}" }
-            if active {
-                span {
-                    class: "shrink-0 mt-[2px] inline-block w-[6px] h-[14px] bg-primary animate-[adm-wb-caret_1.1s_steps(1)_infinite] motion-reduce:animate-none in-data-[reduced-motion=true]:animate-none",
-                    "aria-hidden": "true",
-                }
-            }
-        }
+        <Row panel rounded={6} p={8} gap={8} items-center>
+            <Text text-color={current_theme_tokens().accent_primary}>"$"</Text>
+            <Text>"adm probe -> " {summary}</Text>
+        </Row>
     }
 }
 
-#[component]
-pub fn TraceTerminalCard(task: TaskStatusDto, #[props(default)] zh_cn: bool) -> Element {
-    let lines = derive_terminal_lines(&task, zh_cn);
+pub struct TraceTerminalCard {
+    pub task: TaskStatusDto,
+    pub zh_cn: bool,
+}
+
+impl TraceTerminalCard {
+    pub fn new(task: TaskStatusDto, zh_cn: bool) -> Self {
+        Self { task, zh_cn }
+    }
+}
+
+impl Component for TraceTerminalCard {
+    fn build(&self, _ctx: &mut BuildContext) -> WidgetNode {
+        trace_terminal_card_node(&self.task, self.zh_cn)
+    }
+}
+
+pub fn trace_terminal_card_node(task: &TaskStatusDto, zh_cn: bool) -> WidgetNode {
+    let lines = derive_terminal_lines(task, zh_cn);
     let count = lines.len();
+    let title = if zh_cn { "运行日志" } else { "Activity log" };
+    let count_lbl = if zh_cn {
+        format!("共 {count} 条 · 全部显示")
+    } else {
+        format!("{count} entries · all shown")
+    };
+
+    let rows: Vec<WidgetNode> = lines
+        .into_iter()
+        .map(|line| {
+            rsx! {
+                <Row gap={8} items-center>
+                    <Text text-color={current_theme_tokens().status_success}>"●"</Text>
+                    <Text>{line}</Text>
+                </Row>
+            }
+        })
+        .collect();
 
     rsx! {
-        div {
-            class: "flex shrink-0 flex-col gap-[6px] px-[14px] py-[13px] rounded-lg border border-terminal-border bg-[color-mix(in_oklch,var(--background)_82%,var(--terminal))] font-mono text-[12px] leading-[1.55] text-terminal-foreground min-h-[112px]",
-            "data-testid": "wb-trace-terminal",
-            "aria-label": "adm-daemon live trace",
-            div { class: "flex items-center justify-between gap-3 pb-1 mb-1 border-b border-terminal-border/70 text-[11px] text-terminal-muted",
-                span { class: "font-semibold tracking-wide", if zh_cn { "运行日志" } else { "Activity log" } }
-                span { class: "tabular-nums",
-                    if zh_cn { "共 {count} 条 · 全部显示" } else { "{count} entries · all shown" }
-                }
-            }
-            for (idx, line) in lines.into_iter().enumerate() {
-                span { key: "trace-{idx}", class: "flex gap-2 items-baseline",
-                    span { class: "text-status-success text-[10px] select-none shrink-0", "●" }
-                    span { class: "min-w-0 wrap-break-word", "{line}" }
-                }
-            }
-        }
+        <Col panel rounded={8} p={12} gap={6}>
+            <Row items-center gap={8}>
+                <Text muted>{title}</Text>
+                <Spacer />
+                <Text muted>{count_lbl}</Text>
+            </Row>
+            {rows}
+        </Col>
     }
 }

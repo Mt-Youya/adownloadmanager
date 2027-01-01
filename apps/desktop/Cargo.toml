@@ -4,17 +4,47 @@ version.workspace = true
 edition.workspace = true
 license-file.workspace = true
 authors.workspace = true
+description = "ADM desktop client on the Ironside GPU UI framework"
+publish = false
+
+[lib]
+name = "adm_desktop"
+path = "src/lib.rs"
+
+[[bin]]
+name = "adm-desktop"
+path = "src/main.rs"
+
+[features]
+default = []
+debug = [
+  "dep:ironside-debug",
+  "dep:ironside-devtools",
+  "ironside-debug/debug",
+  "ironside-reactivity/debug",
+  "ironside-engine/debug",
+  "ironside-widget/debug",
+  "ironside-render-gpu/debug",
+]
 
 [dependencies]
 adm-desktop-core = { path = "../../crates/ui/adm-desktop-core" }
 adm-ipc = { path = "../../crates/kernel/adm-ipc" }
 adm-platform = { path = "../../crates/kernel/adm-platform" }
-adm-ui = { path = "../../crates/ui/adm-ui" }
 arboard = "3"
 clap.workspace = true
-dioxus = { version = "0.7", features = ["desktop"] }
 futures-util.workspace = true
-image = { version = "0.25.10", default-features = false, features = ["png"] }
+ironside.workspace = true
+ironside-core.workspace = true
+ironside-debug = { workspace = true, optional = true }
+ironside-devtools = { workspace = true, optional = true }
+ironside-engine.workspace = true
+ironside-kernel.workspace = true
+ironside-platform = { workspace = true, features = ["winit-host", "a11y-accesskit", "desktop-clipboard"] }
+ironside-reactivity.workspace = true
+ironside-render-gpu.workspace = true
+ironside-widget.workspace = true
+winit.workspace = true
 muda = "0.17"
 reqwest.workspace = true
 rfd = "0.15"
@@ -27,13 +57,9 @@ tracing-subscriber.workspace = true
 tray-icon = "0.21"
 url.workspace = true
 
-[target.'cfg(target_os = "macos")'.dependencies]
-objc2 = "0.6"
-
 [dev-dependencies]
 adm-core = { path = "../../crates/kernel/adm-core" }
 adm-daemon = { path = "../../crates/runtime/adm-daemon" }
 adm-store = { path = "../../crates/kernel/adm-store" }
-dioxus-ssr = "0.7"
-proptest = { workspace = true }
+proptest.workspace = true
 uuid.workspace = true

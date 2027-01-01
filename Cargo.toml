@@ -12,7 +12,6 @@ members = [
   "crates/ui/adm-desktop-core",
   "crates/ui/adm-ui",
   "apps/desktop",
-  "apps/desktop-ironside",
   "apps/mobile",
   "apps/ohos",
   "xtask",
@@ -67,12 +66,15 @@ sha2 = "0.10"
 zip = { version = "9.9", default-features = false, features = ["deflate-flate2"] }
 wasmtime = { version = "51.0", default-features = false, features = ["std", "runtime", "cranelift", "component-model"] }
 proptest = "1"
-
-# 临时：试点壳使用本地 ironside（含模态弹窗点击穿透修复），等 ironside 发版后删除并改回 tag。
-[patch."https://github.com/yundu-ai/ironside"]
-ironside-core = { path = "../ironside/crates/core" }
-ironside-engine = { path = "../ironside/crates/engine" }
-ironside-platform = { path = "../ironside/crates/platform" }
-ironside-reactivity = { path = "../ironside/crates/reactivity" }
-ironside-ui = { path = "../ironside/crates/ui" }
-ironside-widget = { path = "../ironside/crates/widget" }
+ironside = "0.7.0"
+ironside-core = "0.7.0"
+ironside-debug = "0.7.0"
+ironside-devtools = "0.7.0"
+ironside-engine = { version = "0.7.0", features = ["bitmap", "svg"] }
+ironside-kernel = { version = "0.7.0", features = ["async-handle"] }
+ironside-platform = { version = "0.7.0", default-features = false }
+ironside-reactivity = "0.7.0"
+ironside-render-gpu = "0.7.0"
+ironside-widget = "0.7.0"
+ironside-widget-macros = "0.7.0"
+winit = "0.30"

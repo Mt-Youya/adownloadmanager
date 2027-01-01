@@ -1,6 +1,6 @@
 # ADM — Clean-Room Multi-Segment Download Manager
 
-A cross-platform, IDM-inspired download manager built as an **8-crate pure-Rust workspace** (Dioxus 0.7 Desktop GUI + single-instance daemon/CLI + Native Messaging Host) paired with a **5-browser Manifest V3 extension** (Chrome, Edge, Brave, Opera, and Firefox).
+A cross-platform, IDM-inspired download manager built as a **pure-Rust workspace** (Ironside 0.7 GPU Desktop & Mobile UI + single-instance daemon/CLI + Native Messaging Host) paired with a **5-browser Manifest V3 extension** (Chrome, Edge, Brave, Opera, and Firefox).
 
 ## Architecture Overview
 
@@ -13,12 +13,12 @@ adm-daemon (Single-instance Engine, Scheduler, Site Grabber, SQLite WAL Store)
    ▲
    │  WebSocket + Local Socket IPC (adm-ipc shared envelopes)
    ▼
-adm-desktop (Pure-Rust Dioxus 0.7 Desktop GUI, Tray, Sub-Windows & Quick Update)
+adm-desktop (Pure-Rust Ironside 0.7 GPU Desktop GUI, Tray, Sub-Windows & Quick Update)
 ```
 
 ## Workspace Layout (8 Crates + Extension + Packaging)
 
-- **`crates/adm-desktop`** — Pure-Rust Desktop GUI (`dioxus 0.7` desktop)
+- **`apps/desktop`** — Pure-Rust Desktop GUI (`ironside 0.7` GPU desktop)
   - Main task workbench (IDM-style category/queue/grabber sidebar, customizable toolbar, virtualized/filterable task table, drag-and-drop & clipboard monitor, right-hand inspector drawer with live multi-segment visualizer, connection table, checksum verification, and remote ZIP preview)
   - Dedicated secondary windows & modals: Download Offer confirmation, Duplicate URL modal, Live Progress window, Download Complete dialog, floating Drop Target, Batch Import/Export (`.ef2`, `.txt`, `.csv`, URL range patterns), Media Probe picker, Site Grabber 4-step wizard + results workbench, Multi-Queue Scheduler & Traffic Quota panel, Full Settings Center (General, Categories, Connection/Limits, Proxy/PAC, Site Logins, Site Rules, Sound/Antivirus presets, Browser Integration, Diagnostics)
   - System tray integration, built-in `en` / `zh-CN` i18n, Portable Mode isolation (including WebView data directory), and GitHub Releases Quick Update checks
@@ -66,7 +66,7 @@ adm-desktop (Pure-Rust Dioxus 0.7 Desktop GUI, Tray, Sub-Windows & Quick Update)
 
 ## Quick Start
 
-### 1. Launch the Desktop App (Dioxus 0.7)
+### 1. Launch the Desktop App (Ironside 0.7)
 
 ```bash
 # Auto-launches sibling `adm-daemon` if built alongside, or connects to an existing daemon

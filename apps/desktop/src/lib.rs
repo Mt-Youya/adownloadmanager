@@ -1,20 +1,13 @@
+//! `adm-desktop`: ADM desktop client built on the Ironside GPU UI framework.
+
+pub use adm_desktop_core::{bootstrap, i18n, ipc_client, prefs, state, updater};
+
 pub mod app;
-pub mod clipboard_monitor;
-pub mod components;
+pub mod context;
+pub mod host;
 pub mod icons;
-pub mod ipc_handle;
-pub mod styles;
-pub mod window_icon;
-pub mod window_ops;
+pub mod ipc;
+pub mod theme;
+pub mod tray;
+pub mod ui;
 pub mod windows;
-
-pub use adm_desktop_core::{
-    bootstrap, format, headers, i18n, ipc_client, native_ops, prefs, sound_player, state, tray,
-    updater,
-};
-
-#[cfg(test)]
-mod app_tests;
-
-#[cfg(test)]
-mod property_tests;

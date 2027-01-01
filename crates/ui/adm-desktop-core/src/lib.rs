@@ -1,5 +1,5 @@
 //! Framework-agnostic desktop domain state, i18n, preferences, IPC client, tray, clipboard
-//! monitor, updater, and view helpers shared between Dioxus and Ironside desktop shells.
+//! monitor, updater, and view helpers powering the Ironside desktop client.
 
 pub mod bootstrap;
 pub mod clipboard_monitor;

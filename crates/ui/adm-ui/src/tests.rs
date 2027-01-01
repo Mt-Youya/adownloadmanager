@@ -1,30 +1,16 @@
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use adm_ipc::{MessageBody, SegmentDto, TaskStatusDto, TaskTraceEventDto, TaskTracePayload};
-use dioxus::prelude::*;
+use ironside_core::geometry::Size;
+use ironside_reactivity::Signal;
+use ironside_widget::{UiTestHarness, text};
 
 use crate::format::derive_rate_badge;
 use crate::{
     MobileShellRoot, ProbeCommandBar, TaskQueueColumn, TraceTerminalCard, TransportHandle,
     WorkbenchAppState, WorkbenchPanel,
 };
-
-#[derive(Clone)]
-struct Seed(WorkbenchAppState);
-
-impl PartialEq for Seed {
-    fn eq(&self, _other: &Self) -> bool {
-        false
-    }
-}
-
-#[component]
-fn MobileHarness(seed: Seed) -> Element {
-    let state = use_signal(move || seed.0.clone());
-    rsx! {
-        MobileShellRoot { state, ipc: TransportHandle::noop() }
-    }
-}
 
 fn demo_workbench_tasks() -> Vec<TaskStatusDto> {
     vec![
@@ -63,38 +49,85 @@ fn demo_workbench_tasks() -> Vec<TaskStatusDto> {
             headers: HashMap::new(),
             segments: vec![
                 SegmentDto {
-                    id: 1, start: 0, current: 250, end: 250, state: "completed".into(),
-                    detail_state: "completed".into(), downloaded_bytes: 250, speed_bps: 0,
-                    stolen_from: None, worker_id: Some(1),
+                    id: 1,
+                    start: 0,
+                    current: 250,
+                    end: 250,
+                    state: "completed".into(),
+                    detail_state: "completed".into(),
+                    downloaded_bytes: 250,
+                    speed_bps: 0,
+                    stolen_from: None,
+                    worker_id: Some(1),
                 },
                 SegmentDto {
-                    id: 2, start: 250, current: 500, end: 500, state: "completed".into(),
-                    detail_state: "completed".into(), downloaded_bytes: 250, speed_bps: 0,
-                    stolen_from: None, worker_id: Some(2),
+                    id: 2,
+                    start: 250,
+                    current: 500,
+                    end: 500,
+                    state: "completed".into(),
+                    detail_state: "completed".into(),
+                    downloaded_bytes: 250,
+                    speed_bps: 0,
+                    stolen_from: None,
+                    worker_id: Some(2),
                 },
                 SegmentDto {
-                    id: 3, start: 500, current: 620, end: 655, state: "active".into(),
-                    detail_state: "receiving".into(), downloaded_bytes: 120, speed_bps: 1_468_006,
-                    stolen_from: None, worker_id: Some(3),
+                    id: 3,
+                    start: 500,
+                    current: 620,
+                    end: 655,
+                    state: "active".into(),
+                    detail_state: "receiving".into(),
+                    downloaded_bytes: 120,
+                    speed_bps: 1_468_006,
+                    stolen_from: None,
+                    worker_id: Some(3),
                 },
                 SegmentDto {
-                    id: 5, start: 655, current: 745, end: 750, state: "active".into(),
-                    detail_state: "receiving".into(), downloaded_bytes: 90, speed_bps: 20_552_089,
-                    stolen_from: Some(3), worker_id: Some(1),
+                    id: 5,
+                    start: 655,
+                    current: 745,
+                    end: 750,
+                    state: "active".into(),
+                    detail_state: "receiving".into(),
+                    downloaded_bytes: 90,
+                    speed_bps: 20_552_089,
+                    stolen_from: Some(3),
+                    worker_id: Some(1),
                 },
                 SegmentDto {
-                    id: 4, start: 750, current: 1000, end: 1000, state: "completed".into(),
-                    detail_state: "completed".into(), downloaded_bytes: 250, speed_bps: 0,
-                    stolen_from: None, worker_id: Some(4),
+                    id: 4,
+                    start: 750,
+                    current: 1000,
+                    end: 1000,
+                    state: "completed".into(),
+                    detail_state: "completed".into(),
+                    downloaded_bytes: 250,
+                    speed_bps: 0,
+                    stolen_from: None,
+                    worker_id: Some(4),
                 },
             ],
             protocol_label: Some("HTTP/2".into()),
             probe_summary: Some("206 Partial Content (ETag verified)".into()),
             trace_logs: vec![
-                TaskTraceEventDto { ts_unix_ms: 1, line: "sched  W1 bisected W3 at 65.5% (4 KiB)".into() },
-                TaskTraceEventDto { ts_unix_ms: 2, line: "worker W1->Steal at 19.6 MB/s (96.4%)".into() },
-                TaskTraceEventDto { ts_unix_ms: 3, line: "ckpt   atomic .adm.json updated".into() },
-                TaskTraceEventDto { ts_unix_ms: 4, line: "hash   streaming SHA-256 armed".into() },
+                TaskTraceEventDto {
+                    ts_unix_ms: 1,
+                    line: "sched  W1 bisected W3 at 65.5% (4 KiB)".into(),
+                },
+                TaskTraceEventDto {
+                    ts_unix_ms: 2,
+                    line: "worker W1->Steal at 19.6 MB/s (96.4%)".into(),
+                },
+                TaskTraceEventDto {
+                    ts_unix_ms: 3,
+                    line: "ckpt   atomic .adm.json updated".into(),
+                },
+                TaskTraceEventDto {
+                    ts_unix_ms: 4,
+                    line: "hash   streaming SHA-256 armed".into(),
+                },
             ],
         },
         TaskStatusDto {
@@ -139,7 +172,7 @@ fn demo_workbench_tasks() -> Vec<TaskStatusDto> {
 }
 
 #[test]
-fn ssr_renders_official_workbench_segments_and_live_trace() {
+fn ironside_renders_official_workbench_segments_and_live_trace() {
     let mut state = WorkbenchAppState::new("adm-mobile", "in-process", "harmonyos_next", false);
     state.zh_cn = false;
     state.apply_message(MessageBody::TaskList {
@@ -152,54 +185,123 @@ fn ssr_renders_official_workbench_segments_and_live_trace() {
         entries: vec![],
     }));
 
-    let html = dioxus_ssr::render_element(rsx! {
-        MobileHarness { seed: Seed(state) }
-    });
+    let sig = Signal::new(state);
+    let h = UiTestHarness::mount(
+        MobileShellRoot::new(sig, TransportHandle::noop()),
+        Size::new(1120.0, 760.0),
+    );
+    let out = h.rendered_texts().join("\n");
 
-    assert!(html.contains("linux-6.12-arm64.tar.xz"));
-    assert!(html.contains("206 Partial Content (ETag verified)"));
-    assert!(html.contains("W1*"));
-    assert!(html.contains("W1→Steal"));
-    assert!(html.contains("sched  W1 bisected W3 at 65.5% (4 KiB)"));
-    assert!(html.contains("data-platform=\"harmonyos_next\""));
-    assert!(!html.contains("wb-btn-delete"));
-    assert!(html.contains("min-[1100px]:flex-row"));
+    assert!(out.contains("linux-6.12-arm64.tar.xz"));
+    assert!(out.contains("206 Partial Content (ETag verified)"));
+    assert!(out.contains("W1*"));
+    assert!(out.contains("W1→Steal"));
+    assert!(out.contains("sched  W1 bisected W3 at 65.5% (4 KiB)"));
+    assert!(out.contains("harmonyos_next"));
+    assert!(!out.contains("Delete"));
 }
 
 #[test]
 fn workbench_renders_delete_button_only_when_host_provides_callback() {
-    let html = dioxus_ssr::render_element(rsx! {
-        WorkbenchDeleteHarness { with_delete: true }
-    });
+    let with_delete = UiTestHarness::mount(
+        WorkbenchPanel {
+            app_label: "adm-desktop".into(),
+            endpoint_label: "ws://127.0.0.1:17890".into(),
+            tasks: demo_workbench_tasks(),
+            selected_id: Some("iso".into()),
+            total_speed_bps: 0,
+            total_connections: 0,
+            zh_cn: false,
+            show_chrome: false,
+            ipc: TransportHandle::noop(),
+            on_select: Rc::new(|_| {}),
+            on_new_download: Rc::new(|| {}),
+            on_delete_task: Some(Rc::new(|_| {})),
+            inspector_open: false,
+            on_toggle_inspector: None,
+            detail_aside: None,
+        },
+        Size::new(1120.0, 760.0),
+    );
+    assert!(with_delete.rendered_texts().iter().any(|t| t == "Delete"));
 
-    assert!(html.contains("data-testid=\"wb-btn-delete\""));
-    assert!(html.contains("Delete"));
-    let html = dioxus_ssr::render_element(rsx! {
-        WorkbenchDeleteHarness { with_delete: false }
-    });
-    assert!(!html.contains("wb-btn-delete"));
+    let without_delete = UiTestHarness::mount(
+        WorkbenchPanel {
+            app_label: "adm-desktop".into(),
+            endpoint_label: "ws://127.0.0.1:17890".into(),
+            tasks: demo_workbench_tasks(),
+            selected_id: Some("iso".into()),
+            total_speed_bps: 0,
+            total_connections: 0,
+            zh_cn: false,
+            show_chrome: false,
+            ipc: TransportHandle::noop(),
+            on_select: Rc::new(|_| {}),
+            on_new_download: Rc::new(|| {}),
+            on_delete_task: None,
+            inspector_open: false,
+            on_toggle_inspector: None,
+            detail_aside: None,
+        },
+        Size::new(1120.0, 760.0),
+    );
+    assert!(
+        !without_delete
+            .rendered_texts()
+            .iter()
+            .any(|t| t == "Delete")
+    );
 }
 
 #[test]
 fn workbench_inspector_is_opt_in_and_toggles_its_label() {
-    let closed = dioxus_ssr::render_element(rsx! {
-        WorkbenchInspectorHarness { open: false }
-    });
-    assert!(closed.contains(r#"data-testid="wb-btn-inspect""#));
-    assert!(closed.contains("检查详情"));
-    assert!(closed.contains(r#"aria-expanded="false""#));
-    assert!(!closed.contains(r#"data-testid="wb-detail-aside""#));
-    assert!(!closed.contains("stub-inspector"));
+    let closed = UiTestHarness::mount(
+        WorkbenchPanel {
+            app_label: "adm-desktop".into(),
+            endpoint_label: "ws://127.0.0.1:17890".into(),
+            tasks: demo_workbench_tasks(),
+            selected_id: Some("iso".into()),
+            total_speed_bps: 0,
+            total_connections: 0,
+            zh_cn: true,
+            show_chrome: false,
+            ipc: TransportHandle::noop(),
+            on_select: Rc::new(|_| {}),
+            on_new_download: Rc::new(|| {}),
+            on_delete_task: None,
+            inspector_open: false,
+            on_toggle_inspector: Some(Rc::new(|| {})),
+            detail_aside: Some(Rc::new(|| text("stub-inspector"))),
+        },
+        Size::new(1120.0, 760.0),
+    );
+    let closed_txt = closed.rendered_texts().join("\n");
+    assert!(closed_txt.contains("检查详情"));
+    assert!(!closed_txt.contains("stub-inspector"));
 
-    let open = dioxus_ssr::render_element(rsx! {
-        WorkbenchInspectorHarness { open: true }
-    });
-    assert!(open.contains("收起详情"));
-    assert!(open.contains(r#"aria-expanded="true""#));
-    assert!(open.contains(r#"data-testid="wb-detail-aside""#));
-    assert!(open.contains("stub-inspector"));
-    let pane = open.find(r#"data-testid="wb-inspector-pane""#).unwrap();
-    assert!(pane < open.find("stub-inspector").unwrap());
+    let open = UiTestHarness::mount(
+        WorkbenchPanel {
+            app_label: "adm-desktop".into(),
+            endpoint_label: "ws://127.0.0.1:17890".into(),
+            tasks: demo_workbench_tasks(),
+            selected_id: Some("iso".into()),
+            total_speed_bps: 0,
+            total_connections: 0,
+            zh_cn: true,
+            show_chrome: false,
+            ipc: TransportHandle::noop(),
+            on_select: Rc::new(|_| {}),
+            on_new_download: Rc::new(|| {}),
+            on_delete_task: None,
+            inspector_open: true,
+            on_toggle_inspector: Some(Rc::new(|| {})),
+            detail_aside: Some(Rc::new(|| text("stub-inspector"))),
+        },
+        Size::new(1120.0, 760.0),
+    );
+    let open_txt = open.rendered_texts().join("\n");
+    assert!(open_txt.contains("收起详情"));
+    assert!(open_txt.contains("stub-inspector"));
 }
 
 #[test]
@@ -208,27 +310,18 @@ fn failed_task_rate_badge_is_short_and_does_not_expand_the_queue_row() {
     task.status = "failed: HTTP error: HTTP status client error (403 Forbidden) for url (https://cdn.example.test/video.ts)".into();
 
     assert_eq!(derive_rate_badge(&task, true), ("失败".to_string(), true));
-    assert_eq!(derive_rate_badge(&task, false), ("Failed".to_string(), true));
+    assert_eq!(
+        derive_rate_badge(&task, false),
+        ("Failed".to_string(), true)
+    );
 
-    let html = dioxus_ssr::render_element(rsx! {
-        FailedTaskQueueHarness { task }
-    });
-    assert!(html.contains("失败"));
-    assert!(!html.contains("HTTP status client error"));
-    assert!(html.contains("overflow-x-hidden"));
-    assert!(html.contains("max-w-[45%] shrink-0 truncate"));
-}
-
-#[component]
-fn FailedTaskQueueHarness(task: TaskStatusDto) -> Element {
-    rsx! {
-        TaskQueueColumn {
-            tasks: vec![task],
-            selected_id: None,
-            zh_cn: true,
-            on_select: move |_| {},
-        }
-    }
+    let h = UiTestHarness::mount(
+        TaskQueueColumn::new(vec![task], None, true, |_| {}),
+        Size::new(360.0, 480.0),
+    );
+    let out = h.rendered_texts().join("\n");
+    assert!(out.contains("失败"));
+    assert!(!out.contains("HTTP status client error"));
 }
 
 #[test]
@@ -250,38 +343,7 @@ fn remuxing_task_shows_muxing_instead_of_a_frozen_percentage() {
 }
 
 #[test]
-fn probe_bar_and_trace_card_keep_their_full_height_when_content_wraps() {
-    let mut task = demo_workbench_tasks().remove(0);
-    task.probe_summary = Some(
-        "media stage=downloading (187/468 segs) 一个很长很长需要自动换行的中文任务文件名.mp4"
-            .into(),
-    );
-    task.trace_logs = (0..30)
-        .map(|idx| adm_ipc::TaskTraceEventDto {
-            ts_unix_ms: idx,
-            line: format!("media stage=downloading ({idx}/468 segs) (long wrapped detail)"),
-        })
-        .collect();
-
-    let probe = dioxus_ssr::render_element(rsx! {
-        ProbeCommandBar { task: task.clone() }
-    });
-    assert!(probe.contains(r#"data-testid="wb-probe-bar""#));
-    assert!(probe.contains("shrink-0"));
-    assert!(probe.contains("items-start"));
-    assert!(probe.contains("wrap-break-word"));
-    assert!(!probe.contains("overflow-hidden"));
-
-    let trace = dioxus_ssr::render_element(rsx! {
-        TraceTerminalCard { task }
-    });
-    assert!(trace.contains(r#"data-testid="wb-trace-terminal""#));
-    assert!(trace.contains("flex shrink-0 flex-col"));
-    assert!(trace.contains("min-w-0 wrap-break-word"));
-}
-
-#[test]
-fn media_trace_logs_are_readable_localized_and_displayed_in_full() {
+fn probe_bar_and_trace_card_render_localized_media_logs_in_full() {
     let legacy = "media  stage=downloading (329/468 segs) (329/468 segments)";
     assert_eq!(
         crate::segments::format_trace_line(legacy, true),
@@ -297,6 +359,7 @@ fn media_trace_logs_are_readable_localized_and_displayed_in_full() {
     );
 
     let mut task = demo_workbench_tasks().remove(0);
+    task.probe_summary = Some("media stage=downloading (187/468 segs)".into());
     task.trace_logs = (0..30)
         .map(|idx| adm_ipc::TaskTraceEventDto {
             ts_unix_ms: idx,
@@ -304,80 +367,31 @@ fn media_trace_logs_are_readable_localized_and_displayed_in_full() {
         })
         .collect();
 
-    let html = dioxus_ssr::render_element(rsx! {
-        TraceTerminalCard { task: task.clone(), zh_cn: true }
-    });
-    assert!(html.contains("运行日志"));
-    assert!(html.contains("共 30 条 · 全部显示"));
-    assert!(html.contains("正在下载媒体分片：0 / 30（0.0%）"));
-    assert!(html.contains("正在下载媒体分片：29 / 30（96.7%）"));
-    assert!(!html.contains("media  stage="));
-    assert!(!html.contains("segs)"));
+    let probe = UiTestHarness::mount(ProbeCommandBar::new(task.clone()), Size::new(800.0, 120.0));
+    assert!(
+        probe
+            .rendered_texts()
+            .join("\n")
+            .contains("media stage=downloading (187/468 segs)")
+    );
 
-    let english = dioxus_ssr::render_element(rsx! {
-        TraceTerminalCard { task, zh_cn: false }
-    });
-    assert!(english.contains("Activity log"));
-    assert!(english.contains("30 entries · all shown"));
-    assert!(english.contains("Downloading media segments: 29 / 30 (96.7%)"));
-}
+    let zh = UiTestHarness::mount(
+        TraceTerminalCard::new(task.clone(), true),
+        Size::new(800.0, 800.0),
+    );
+    let zh_out = zh.rendered_texts().join("\n");
+    assert!(zh_out.contains("运行日志"));
+    assert!(zh_out.contains("共 30 条 · 全部显示"));
+    assert!(zh_out.contains("正在下载媒体分片：0 / 30（0.0%）"));
+    assert!(zh_out.contains("正在下载媒体分片：29 / 30（96.7%）"));
+    assert!(!zh_out.contains("media  stage="));
 
-#[component]
-fn WorkbenchDeleteHarness(with_delete: bool) -> Element {
-    let on_delete_task = if with_delete {
-        Some(EventHandler::new(|_: String| {}))
-    } else {
-        None
-    };
-    rsx! {
-        WorkbenchPanel {
-            app_label: "adm-desktop",
-            endpoint_label: "ws://127.0.0.1:17890",
-            tasks: demo_workbench_tasks(),
-            selected_id: Some("iso".to_string()),
-            search_query: "",
-            total_speed_bps: 0,
-            total_connections: 0,
-            zh_cn: false,
-            mobile_detail_open: false,
-            show_chrome: false,
-            show_table_switch: false,
-            ipc: TransportHandle::noop(),
-            on_select: move |_| {},
-            on_search: move |_| {},
-            on_mobile_back: move |_| {},
-            on_new_download: move |_| {},
-            on_switch_to_table: None,
-            on_delete_task,
-        }
-    }
-}
-
-#[component]
-fn WorkbenchInspectorHarness(open: bool) -> Element {
-    rsx! {
-        WorkbenchPanel {
-            app_label: "adm-desktop",
-            endpoint_label: "ws://127.0.0.1:17890",
-            tasks: demo_workbench_tasks(),
-            selected_id: Some("iso".to_string()),
-            search_query: "",
-            total_speed_bps: 0,
-            total_connections: 0,
-            zh_cn: true,
-            mobile_detail_open: false,
-            show_chrome: false,
-            show_table_switch: false,
-            ipc: TransportHandle::noop(),
-            on_select: move |_| {},
-            on_search: move |_| {},
-            on_mobile_back: move |_| {},
-            on_new_download: move |_| {},
-            on_switch_to_table: None,
-            on_delete_task: None,
-            inspector_open: open,
-            on_toggle_inspector: Some(EventHandler::new(|_: ()| {})),
-            detail_aside: Some(rsx! { div { "data-testid": "stub-inspector", "详情" } }),
-        }
-    }
+    let en = UiTestHarness::mount(
+        TraceTerminalCard::new(task, false),
+        Size::new(800.0, 800.0),
+    );
+    let en_out = en.rendered_texts().join("\n");
+    assert!(en_out.contains("Activity log"));
+    assert!(en_out.contains("30 entries · all shown"));
+    assert!(en_out.contains("Downloading media segments: 29 / 30 (96.7%)"));
 }
