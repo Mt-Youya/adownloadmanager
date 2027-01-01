@@ -13,7 +13,8 @@ use ironside_widget::{Select, SelectOption, Switch, TextInput};
 
 use crate::context::AppCtx;
 use crate::ui::kit::{
-    body_text, card, field_row, hstack, modal_overlay, primary_button, status_badge, subtle_button,
+    body_text, card, field_row, grid_cols, hstack, modal_overlay, primary_button, status_badge,
+    subtle_button,
 };
 
 #[derive(Clone)]
@@ -194,49 +195,55 @@ impl Component for AddMediaDialog {
                 10.0,
                 FlexAlign::Start,
             ),
-            hstack(
+            grid_cols(
+                3,
                 vec![
                     field_row(
                         d.video_variant_label,
                         WidgetNode::component(
-                            Select::new(variant_opts, self.video_variant.clone()).width(145.0),
+                            Select::new(variant_opts, self.video_variant.clone()).width(170.0),
                         ),
                     ),
                     field_row(
                         d.audio_track_label,
                         WidgetNode::component(
-                            Select::new(audio_opts, self.audio_track.clone()).width(120.0),
+                            Select::new(audio_opts, self.audio_track.clone()).width(170.0),
                         ),
                     ),
                     field_row(
                         d.subtitle_track_label,
                         WidgetNode::component(
-                            Select::new(sub_opts, self.subtitle_track.clone()).width(135.0),
+                            Select::new(sub_opts, self.subtitle_track.clone()).width(170.0),
+                        ),
+                    ),
+                ],
+                10.0,
+            ),
+            grid_cols(
+                2,
+                vec![
+                    field_row(
+                        d.queue_label,
+                        WidgetNode::component(
+                            Select::new(queue_opts, self.queue_id.clone()).width(260.0),
                         ),
                     ),
                     field_row(
                         d.remux_backend_label,
                         WidgetNode::component(
-                            Select::new(remux_opts, self.remux_backend.clone()).width(110.0),
+                            Select::new(remux_opts, self.remux_backend.clone()).width(260.0),
                         ),
                     ),
                 ],
-                8.0,
-                FlexAlign::Start,
+                12.0,
             ),
-            hstack(
+            grid_cols(
+                2,
                 vec![
-                    field_row(
-                        d.queue_label,
-                        WidgetNode::component(
-                            Select::new(queue_opts, self.queue_id.clone()).width(160.0),
-                        ),
-                    ),
                     WidgetNode::component(Switch::new(d.audio_only_label, self.audio_only.clone())),
                     WidgetNode::component(Switch::new(d.start_now, self.start_now.clone())),
                 ],
-                10.0,
-                FlexAlign::Start,
+                12.0,
             ),
             hstack(
                 vec![
@@ -289,6 +296,6 @@ impl Component for AddMediaDialog {
             ),
         ]);
 
-        modal_overlay(d.add_media_title, 560.0, body)
+        modal_overlay(d.add_media_title, 600.0, body)
     }
 }

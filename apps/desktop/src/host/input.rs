@@ -105,7 +105,8 @@ pub(super) fn build_window_attributes(config: &WindowConfig) -> WindowAttributes
             f64::from(config.height),
         ))
         .with_resizable(config.resizable)
-        .with_decorations(config.decorations);
+        .with_decorations(config.decorations)
+        .with_visible(false);
 
     if config.always_on_top {
         attrs = attrs.with_window_level(WindowLevel::AlwaysOnTop);
@@ -115,9 +116,6 @@ pub(super) fn build_window_attributes(config: &WindowConfig) -> WindowAttributes
             f64::from(config.min_width.unwrap_or(0)),
             f64::from(config.min_height.unwrap_or(0)),
         ));
-    }
-    if config.start_minimized {
-        attrs = attrs.with_visible(false);
     }
     attrs
 }

@@ -13,7 +13,9 @@ use ironside_reactivity::Signal;
 use ironside_widget::{NumberInput, Switch, TextInput, TextInputMode};
 
 use crate::context::AppCtx;
-use crate::ui::kit::{field_row, hstack, modal_overlay, muted_text, primary_button, subtle_button};
+use crate::ui::kit::{
+    field_row, grid_cols, hstack, modal_overlay, muted_text, primary_button, subtle_button,
+};
 
 #[derive(Clone)]
 pub struct TaskPropertiesDialog {
@@ -161,7 +163,8 @@ impl Component for TaskPropertiesDialog {
                 ),
             ),
             muted_text(d.headers_secret_hint),
-            hstack(
+            grid_cols(
+                2,
                 vec![
                     field_row(
                         d.speed_limit_kbps_label,
@@ -176,14 +179,14 @@ impl Component for TaskPropertiesDialog {
                         WidgetNode::component(
                             TextInput::new(self.expected_checksum.clone())
                                 .clipboard(Arc::clone(&self.ctx.clipboard))
-                                .width(200.0),
+                                .width(260.0),
                         ),
                     ),
                 ],
-                10.0,
-                FlexAlign::Start,
+                12.0,
             ),
-            hstack(
+            grid_cols(
+                2,
                 vec![
                     WidgetNode::component(Switch::new(
                         self.ctx.strings().inspector.ignore_quota_label,
@@ -192,7 +195,6 @@ impl Component for TaskPropertiesDialog {
                     WidgetNode::component(Switch::new(d.force_sync_label, self.force_sync.clone())),
                 ],
                 12.0,
-                FlexAlign::Start,
             ),
         ];
 
@@ -287,7 +289,7 @@ impl Component for TaskPropertiesDialog {
             FlexAlign::SpaceBetween,
         ));
 
-        modal_overlay(d.properties_title, 540.0, body)
+        modal_overlay(d.properties_title, 600.0, body)
     }
 }
 

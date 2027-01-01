@@ -1,9 +1,10 @@
 //! Reusable styled layout primitives shared across all ADM Ironside domain views and dialogs.
 
 use ironside_core::component::{OverlaySpec, WidgetNode};
-use ironside_core::geometry::Insets;
+use ironside_core::geometry::{Insets, LogicalInsets};
 use ironside_core::style::{
-    Border, BorderStyle, Color, FlexAlign, FlexDirection, FlexLayout, LayoutMode, Overflow, Style,
+    Border, BorderStyle, Color, FlexAlign, FlexDirection, FlexLayout, GridLayout, GridTrack,
+    LayoutMode, Overflow, StateStyle, Style,
 };
 use ironside_widget::{Button, current_theme_tokens};
 
@@ -27,6 +28,36 @@ pub fn vstack(children: Vec<WidgetNode>, gap: f32) -> WidgetNode {
             cross_align: FlexAlign::Stretch,
             gap,
         })),
+        ..Style::default()
+    })
+}
+
+/// Fixed-column CSS Grid (`grid-cols-{cols} gap-{gap}`), giving every cell an equal `1fr` track.
+pub fn grid_cols(cols: usize, children: Vec<WidgetNode>, gap: f32) -> WidgetNode {
+    let tracks = vec![GridTrack::Fr(1.0); cols.max(1)];
+    WidgetNode::container(children).with_style(Style {
+        layout: Some(LayoutMode::Grid(GridLayout {
+            columns: tracks,
+            rows: Vec::new(),
+            column_gap: gap,
+            row_gap: gap,
+        })),
+        width_percent: Some(100.0),
+        ..Style::default()
+    })
+}
+
+/// Responsive CSS Grid (`grid-cols-[repeat(auto-fit,minmax(min_px,1fr))]`), reflowing automatically
+/// across desktop and narrow viewports without manual breakpoint ladders.
+pub fn auto_grid(min_px: f32, children: Vec<WidgetNode>, gap: f32) -> WidgetNode {
+    WidgetNode::container(children).with_style(Style {
+        layout: Some(LayoutMode::Grid(GridLayout {
+            columns: vec![GridTrack::AutoFit { min_px }],
+            rows: Vec::new(),
+            column_gap: gap,
+            row_gap: gap,
+        })),
+        width_percent: Some(100.0),
         ..Style::default()
     })
 }
@@ -123,31 +154,105 @@ pub fn divider() -> WidgetNode {
 }
 
 pub fn field_row(label: impl Into<String>, control: WidgetNode) -> WidgetNode {
-    vstack(vec![muted_text(label), control], 4.0)
+    vstack(vec![muted_text(label), control], 5.0).with_style(Style {
+        layout: Some(LayoutMode::Flex(FlexLayout {
+            direction: FlexDirection::Column,
+            main_align: FlexAlign::Start,
+            cross_align: FlexAlign::Stretch,
+            gap: 5.0,
+        })),
+        min_width: Some(0.0),
+        ..Style::default()
+    })
 }
 
 pub fn primary_button(label: impl Into<String>, on_click: impl Fn() + 'static) -> WidgetNode {
     let tokens = current_theme_tokens();
-    WidgetNode::component(Button::new(label).on_click(on_click)).with_style(Style {
+    let style = Style {
         background_color: Some(tokens.accent_primary),
         color: Some(tokens.text_on_accent),
+        font_size: Some(13.0),
+        padding_logical: Some(LogicalInsets::new(
+            Some(6.0),
+            Some(12.0),
+            Some(6.0),
+            Some(12.0),
+        )),
         corner_radius: Some(6.0),
-        ..Style::default()
-    })
+        flex_shrink: Some(0.0),
+        states: Some(Box::new(StateStyle {
+            hovered: Style {
+                background_color: Some(tokens.accent_hover),
+                ..Style::empty()
+            },
+            pressed: Style {
+                background_color: Some(tokens.accent_active),
+                ..Style::empty()
+            },
+            ..StateStyle::default()
+        })),
+        ..Style::empty()
+    };
+    WidgetNode::component(Button::new(label).style(style).on_click(on_click))
 }
 
 pub fn subtle_button(label: impl Into<String>, on_click: impl Fn() + 'static) -> WidgetNode {
-    WidgetNode::component(Button::new(label).on_click(on_click))
+    let tokens = current_theme_tokens();
+    let style = Style {
+        background_color: Some(tokens.surface_control),
+        color: Some(tokens.text_primary),
+        font_size: Some(13.0),
+        padding_logical: Some(LogicalInsets::new(
+            Some(6.0),
+            Some(11.0),
+            Some(6.0),
+            Some(11.0),
+        )),
+        border: Some(Border {
+            width: 1.0,
+            color: tokens.border_normal,
+            style: BorderStyle::Solid,
+        }),
+        corner_radius: Some(6.0),
+        flex_shrink: Some(0.0),
+        states: Some(Box::new(StateStyle {
+            hovered: Style {
+                background_color: Some(tokens.surface_panel),
+                border: Some(Border {
+                    width: 1.0,
+                    color: tokens.border_focus,
+                    style: BorderStyle::Solid,
+                }),
+                ..Style::empty()
+            },
+            pressed: Style {
+                background_color: Some(tokens.surface_canvas),
+                ..Style::empty()
+            },
+            ..StateStyle::default()
+        })),
+        ..Style::empty()
+    };
+    WidgetNode::component(Button::new(label).style(style).on_click(on_click))
 }
 
 pub fn danger_button(label: impl Into<String>, on_click: impl Fn() + 'static) -> WidgetNode {
     let tokens = current_theme_tokens();
-    WidgetNode::component(Button::new(label).on_click(on_click)).with_style(Style {
+    let style = Style {
         background_color: Some(tokens.status_danger),
         color: Some(Color::rgb(255, 255, 255)),
+        font_size: Some(13.0),
+        padding_logical: Some(LogicalInsets::new(
+            Some(6.0),
+            Some(12.0),
+            Some(6.0),
+            Some(12.0),
+        )),
         corner_radius: Some(6.0),
-        ..Style::default()
-    })
+        flex_shrink: Some(0.0),
+        ..Style::empty()
+    };
+    WidgetNode::component(Button::new(label).style(style).on_click(on_click))
 }
 
 pub fn nav_item(
@@ -159,21 +264,57 @@ pub fn nav_item(
     let style = if active {
         Style {
             background_color: Some(tokens.surface_control),
+            color: Some(tokens.text_title),
+            font_size: Some(13.0),
+            padding_logical: Some(LogicalInsets::new(
+                Some(7.0),
+                Some(12.0),
+                Some(7.0),
+                Some(12.0),
+            )),
             border: Some(Border {
                 width: 1.0,
                 color: tokens.accent_primary,
                 style: BorderStyle::Solid,
             }),
             corner_radius: Some(6.0),
-            ..Style::default()
+            states: Some(Box::new(StateStyle {
+                hovered: Style {
+                    background_color: Some(tokens.surface_control),
+                    ..Style::empty()
+                },
+                ..StateStyle::default()
+            })),
+            ..Style::empty()
         }
     } else {
         Style {
+            background_color: Some(Color::rgba(0, 0, 0, 0)),
+            color: Some(tokens.text_muted),
+            font_size: Some(13.0),
+            padding_logical: Some(LogicalInsets::new(
+                Some(7.0),
+                Some(12.0),
+                Some(7.0),
+                Some(12.0),
+            )),
             corner_radius: Some(6.0),
-            ..Style::default()
+            states: Some(Box::new(StateStyle {
+                hovered: Style {
+                    background_color: Some(tokens.surface_control),
+                    color: Some(tokens.text_primary),
+                    ..Style::empty()
+                },
+                pressed: Style {
+                    background_color: Some(tokens.surface_canvas),
+                    ..Style::empty()
+                },
+                ..StateStyle::default()
+            })),
+            ..Style::empty()
         }
     };
-    WidgetNode::component(Button::new(label).on_click(on_click)).with_style(style)
+    WidgetNode::component(Button::new(label).style(style).on_click(on_click))
 }
 
 /// Wraps modal panel children inside Ironside's modal overlay stack with Forest & Pale-Lime chrome.

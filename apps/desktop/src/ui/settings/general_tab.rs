@@ -13,7 +13,9 @@ use ironside_reactivity::Signal;
 use ironside_widget::{Select, SelectOption, Switch, TextInput};
 
 use crate::context::AppCtx;
-use crate::ui::kit::{card, field_row, hstack, muted_text, subtle_button, title_text, vstack};
+use crate::ui::kit::{
+    auto_grid, card, field_row, hstack, muted_text, subtle_button, title_text, vstack,
+};
 use crate::ui::settings::fields::SettingsTextFields;
 
 #[derive(Clone)]
@@ -119,12 +121,13 @@ pub fn general_tab_node(
                 vec![
                     title_text(ss.sec_appearance, 13.5),
                     muted_text(ss.sec_appearance_desc),
-                    hstack(
+                    auto_grid(
+                        170.0,
                         vec![
                             field_row(
                                 ss.lbl_language,
                                 WidgetNode::component(
-                                    Select::new(lang_opts, lang_sig).width(140.0).on_change(
+                                    Select::new(lang_opts, lang_sig).width(160.0).on_change(
                                         move |val| {
                                             let mut next = d_lang.get();
                                             next.language = val.to_string();
@@ -136,7 +139,7 @@ pub fn general_tab_node(
                             field_row(
                                 ss.lbl_theme,
                                 WidgetNode::component(
-                                    Select::new(theme_opts, theme_sig).width(140.0).on_change(
+                                    Select::new(theme_opts, theme_sig).width(160.0).on_change(
                                         move |val| {
                                             let mut next = d_theme.get();
                                             next.ui_preferences.theme = val.to_string();
@@ -148,7 +151,7 @@ pub fn general_tab_node(
                             field_row(
                                 ss.lbl_preset,
                                 WidgetNode::component(
-                                    Select::new(preset_opts, preset_sig).width(140.0).on_change(
+                                    Select::new(preset_opts, preset_sig).width(160.0).on_change(
                                         move |val| {
                                             let mut next = d_preset.get();
                                             next.ui_preferences.preset = val.to_string();
@@ -161,7 +164,7 @@ pub fn general_tab_node(
                                 ss.lbl_density,
                                 WidgetNode::component(
                                     Select::new(density_opts, density_sig)
-                                        .width(135.0)
+                                        .width(160.0)
                                         .on_change(move |val| {
                                             let mut next = d_density.get();
                                             next.ui_preferences.density = val.to_string();
@@ -170,8 +173,7 @@ pub fn general_tab_node(
                                 ),
                             ),
                         ],
-                        10.0,
-                        FlexAlign::Start,
+                        12.0,
                     ),
                     field_row(
                         ss.lbl_accent_color,
@@ -223,14 +225,17 @@ pub fn general_tab_node(
                             FlexAlign::Start,
                         ),
                     ),
-                    hstack(
+                    auto_grid(
+                        280.0,
                         vec![
                             WidgetNode::component(
-                                Switch::new(ss.lbl_close_to_tray, close_tray).on_change(move |v| {
-                                    let mut next = d_ct.get();
-                                    next.close_to_tray = v;
-                                    d_ct.set(next);
-                                }),
+                                Switch::new(ss.lbl_close_to_tray, close_tray).on_change(
+                                    move |v| {
+                                        let mut next = d_ct.get();
+                                        next.close_to_tray = v;
+                                        d_ct.set(next);
+                                    },
+                                ),
                             ),
                             WidgetNode::component(
                                 Switch::new(ss.lbl_clipboard_monitor, clip_mon).on_change(
@@ -248,12 +253,6 @@ pub fn general_tab_node(
                                     d_dt.set(next);
                                 }),
                             ),
-                        ],
-                        12.0,
-                        FlexAlign::Start,
-                    ),
-                    hstack(
-                        vec![
                             WidgetNode::component(
                                 Switch::new(ss.lbl_show_complete_win, show_done).on_change(
                                     move |v| {
@@ -273,8 +272,7 @@ pub fn general_tab_node(
                                 ),
                             ),
                         ],
-                        12.0,
-                        FlexAlign::Start,
+                        10.0,
                     ),
                 ],
                 8.0,

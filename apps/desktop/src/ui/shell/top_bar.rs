@@ -1,4 +1,4 @@
-//! Top navigation & global quick-action bar.
+//! Top navigation & global quick-action bar with viewport-aware responsive layout.
 
 use std::sync::Arc;
 
@@ -22,6 +22,8 @@ pub fn top_bar_node(ctx: &AppCtx, search_editor: &Signal<TextEditor>) -> WidgetN
     let st = ctx.state.get();
     let s = ctx.strings();
     let tokens = current_theme_tokens();
+    let vp_width = ctx.viewport.get().width;
+    let wide = vp_width >= 1180.0;
 
     let ctx_side = ctx.clone();
     let ctx_add = ctx.clone();
@@ -55,12 +57,13 @@ pub fn top_bar_node(ctx: &AppCtx, search_editor: &Signal<TextEditor>) -> WidgetN
     };
 
     let ctx_search = ctx.clone();
+    let search_width = if wide { 190.0 } else { 145.0 };
     let search_input = WidgetNode::component(
         TextInput::new(search_editor.clone())
             .placeholder(s.top_bar.search_placeholder)
             .clipboard(Arc::clone(&ctx.clipboard))
             .label(s.top_bar.search_placeholder)
-            .width(190.0)
+            .width(search_width)
             .on_change(move |text| {
                 ctx_search.update_state(|st| {
                     st.search_query = text.to_string();
@@ -68,108 +71,117 @@ pub fn top_bar_node(ctx: &AppCtx, search_editor: &Signal<TextEditor>) -> WidgetN
             }),
     );
 
-    let left = hstack(
+    let brand = hstack(
         vec![
-            subtle_button("☰", move || {
-                ctx_side.update_state(|st| {
-                    st.ui.sidebar_collapsed = !st.ui.sidebar_collapsed;
-                });
-                ctx_side.save_ui_prefs();
-            }),
-            icon_node(IconId::ArrowDown, 16.0, tokens.accent_primary),
-            title_text(s.app_name, 14.5),
-            primary_button(format!("+ {}", s.top_bar.new_download), move || {
-                ctx_add.update_state(|st| {
-                    st.ui.active_view = ActiveView::Tasks;
-                    st.open_dialog(ActiveDialog::AddDownload { initial_url: None });
-                });
-            }),
-            subtle_button(s.top_bar.new_stream, move || {
-                ctx_media.update_state(|st| {
-                    st.ui.active_view = ActiveView::Tasks;
-                    st.open_dialog(ActiveDialog::AddMedia { initial_url: None });
-                });
-            }),
-            subtle_button(s.top_bar.batch_pattern, move || {
-                ctx_batch.update_state(|st| {
-                    st.open_dialog(ActiveDialog::BatchIo {
-                        initial_tab: BatchIoTab::Pattern,
-                    });
-                });
-            }),
-            subtle_button(s.top_bar.batch_io, move || {
-                ctx_clip.update_state(|st| {
-                    st.open_dialog(ActiveDialog::BatchIo {
-                        initial_tab: BatchIoTab::Import,
-                    });
-                });
-            }),
-            subtle_button(s.batch_io.open_clipboard_btn, {
-                let c = ctx.clone();
-                move || {
-                    c.update_state(|st| st.open_dialog(ActiveDialog::ClipboardImport));
-                }
-            }),
-            subtle_button(s.top_bar.stop_all, move || {
-                ctx_pause
-                    .ipc
-                    .send_and_refresh_tasks(MessageBody::PauseAllTasks);
+            icon_node(IconId::ArrowDown, 15.0, tokens.accent_primary),
+            title_text(s.app_name, 14.5).with_style(Style {
+                flex_shrink: Some(0.0),
+                ..Style::empty()
             }),
         ],
-        6.0,
+        5.0,
         FlexAlign::Start,
-    );
+    )
+    .with_style(Style {
+        flex_shrink: Some(0.0),
+        ..Style::empty()
+    });
 
-    let right = hstack(
-        vec![
-            search_input,
-            subtle_button(limiter_label, move || {
-                let (enabled, limit_kbps) = ctx_lim.update_state(|st| {
-                    st.settings.speed_limiter_enabled = !st.settings.speed_limiter_enabled;
-                    (
-                        st.settings.speed_limiter_enabled,
-                        st.settings.global_speed_limit_kbps,
-                    )
+    let mut left_items = vec![
+        subtle_button("☰", move || {
+            ctx_side.update_state(|st| {
+                st.ui.sidebar_collapsed = !st.ui.sidebar_collapsed;
+            });
+            ctx_side.save_ui_prefs();
+        }),
+        brand,
+        primary_button(format!("+ {}", s.top_bar.new_download), move || {
+            ctx_add.update_state(|st| {
+                st.ui.active_view = ActiveView::Tasks;
+                st.open_dialog(ActiveDialog::AddDownload { initial_url: None });
+            });
+        }),
+        subtle_button(s.top_bar.new_stream, move || {
+            ctx_media.update_state(|st| {
+                st.ui.active_view = ActiveView::Tasks;
+                st.open_dialog(ActiveDialog::AddMedia { initial_url: None });
+            });
+        }),
+        subtle_button(s.top_bar.batch_pattern, move || {
+            ctx_batch.update_state(|st| {
+                st.open_dialog(ActiveDialog::BatchIo {
+                    initial_tab: BatchIoTab::Pattern,
                 });
-                ctx_lim.ipc.send(MessageBody::SetGlobalSpeedLimiter {
-                    enabled,
-                    limit_kbps,
-                });
-            }),
-            hstack(
-                vec![
-                    icon_node(theme_icon, 14.0, tokens.text_primary),
-                    subtle_button(theme_label, move || {
-                        ctx_theme.update_state(|st| {
-                            st.ui.theme = st.ui.theme.cycle();
-                        });
-                        ctx_theme.sync_theme_from_state();
-                        ctx_theme.save_ui_prefs();
-                    }),
-                ],
-                4.0,
-                FlexAlign::Center,
-            ),
-            subtle_button(st.ui.language.short_label(), move || {
-                ctx_lang.update_state(|st| {
-                    st.ui.language = st.ui.language.toggle();
-                });
-                ctx_lang.save_ui_prefs();
-            }),
-            subtle_button(s.sidebar.nav_settings, move || {
-                ctx_set.update_state(|st| {
-                    st.ui.active_view = ActiveView::Settings;
-                });
-            }),
-            if st.connection.portable_mode {
-                status_badge(s.common.portable_badge, tokens.accent_primary)
-            } else {
-                WidgetNode::empty()
-            },
-        ],
-        6.0,
-        FlexAlign::End,
-    );
+            });
+        }),
+    ];
+
+    if wide {
+        left_items.push(subtle_button(s.batch_io.open_clipboard_btn, move || {
+            ctx_clip.update_state(|st| st.open_dialog(ActiveDialog::ClipboardImport));
+        }));
+    }
+
+    left_items.push(subtle_button(s.top_bar.stop_all, move || {
+        ctx_pause
+            .ipc
+            .send_and_refresh_tasks(MessageBody::PauseAllTasks);
+    }));
+
+    let left = hstack(left_items, 6.0, FlexAlign::Start);
+
+    let mut right_items = vec![
+        search_input,
+        subtle_button(limiter_label, move || {
+            let (enabled, limit_kbps) = ctx_lim.update_state(|st| {
+                st.settings.speed_limiter_enabled = !st.settings.speed_limiter_enabled;
+                (
+                    st.settings.speed_limiter_enabled,
+                    st.settings.global_speed_limit_kbps,
+                )
+            });
+            ctx_lim.ipc.send(MessageBody::SetGlobalSpeedLimiter {
+                enabled,
+                limit_kbps,
+            });
+        }),
+    ];
+
+    if wide {
+        right_items.push(hstack(
+            vec![
+                icon_node(theme_icon, 14.0, tokens.text_primary),
+                subtle_button(theme_label, move || {
+                    ctx_theme.update_state(|st| {
+                        st.ui.theme = st.ui.theme.cycle();
+                    });
+                    ctx_theme.sync_theme_from_state();
+                    ctx_theme.save_ui_prefs();
+                }),
+            ],
+            4.0,
+            FlexAlign::Center,
+        ));
+    }
+
+    right_items.push(subtle_button(st.ui.language.short_label(), move || {
+        ctx_lang.update_state(|st| {
+            st.ui.language = st.ui.language.toggle();
+        });
+        ctx_lang.save_ui_prefs();
+    }));
+
+    right_items.push(subtle_button(s.sidebar.nav_settings, move || {
+        ctx_set.update_state(|st| {
+            st.ui.active_view = ActiveView::Settings;
+        });
+    }));
+
+    if st.connection.portable_mode {
+        right_items.push(status_badge(s.common.portable_badge, tokens.accent_primary));
+    }
+
+    let right = hstack(right_items, 6.0, FlexAlign::End);
 
     hstack(vec![left, right], 8.0, FlexAlign::SpaceBetween).with_style(Style {
         layout: Some(LayoutMode::Flex(FlexLayout {

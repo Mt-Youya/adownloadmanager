@@ -177,6 +177,9 @@ impl WinitHost {
         root: C,
         hooks: HostExtensionHooks<E>,
     ) -> Result<(), Error> {
+        ironside_core::text::set_active_text_layout_engine(std::sync::Arc::new(
+            ironside_render_gpu::CosmicTextLayoutEngine::new(),
+        ));
         #[cfg(feature = "debug")]
         let _debug_guard = ironside_devtools::DebugModeGuard::from_env(&config.title);
         let event_loop = EventLoop::<DesktopWakeEvent<E>>::with_user_event()

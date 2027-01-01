@@ -15,7 +15,9 @@ use ironside_widget::{
 };
 
 use crate::context::AppCtx;
-use crate::ui::kit::{field_row, hstack, modal_overlay, muted_text, primary_button, subtle_button};
+use crate::ui::kit::{
+    field_row, grid_cols, hstack, modal_overlay, muted_text, primary_button, subtle_button,
+};
 
 #[derive(Clone)]
 pub struct AddDownloadDialog {
@@ -109,11 +111,12 @@ impl Component for AddDownloadDialog {
                         .placeholder(d.url_placeholder)
                         .clipboard(Arc::clone(&self.ctx.clipboard))
                         .label(d.url_label)
-                        .width(480.0)
+                        .width(580.0)
                         .height(74.0),
                 ),
             ),
-            hstack(
+            grid_cols(
+                2,
                 vec![
                     field_row(
                         d.filename_label,
@@ -121,7 +124,7 @@ impl Component for AddDownloadDialog {
                             TextInput::new(self.filename.clone())
                                 .placeholder(d.filename_placeholder)
                                 .clipboard(Arc::clone(&self.ctx.clipboard))
-                                .width(220.0),
+                                .width(275.0),
                         ),
                     ),
                     field_row(
@@ -131,7 +134,7 @@ impl Component for AddDownloadDialog {
                                 WidgetNode::component(
                                     TextInput::new(self.save_dir.clone())
                                         .clipboard(Arc::clone(&self.ctx.clipboard))
-                                        .width(185.0),
+                                        .width(205.0),
                                 ),
                                 subtle_button(d.browse, move || {
                                     if let Some(dir) = (host_pick.pick_folder)(browse_title) {
@@ -144,29 +147,28 @@ impl Component for AddDownloadDialog {
                         ),
                     ),
                 ],
-                10.0,
-                FlexAlign::Start,
+                12.0,
             ),
-            hstack(
+            grid_cols(
+                2,
                 vec![
                     field_row(
                         d.category_label,
                         WidgetNode::component(
-                            Select::new(cat_opts, self.category.clone()).width(155.0),
+                            Select::new(cat_opts, self.category.clone()).width(275.0),
                         ),
                     ),
                     field_row(
                         d.queue_label,
                         WidgetNode::component(
-                            Select::new(queue_opts, self.queue_id.clone()).width(155.0),
+                            Select::new(queue_opts, self.queue_id.clone()).width(275.0),
                         ),
                     ),
-                    WidgetNode::component(Switch::new(d.start_now, self.start_now.clone())),
                 ],
-                10.0,
-                FlexAlign::Start,
+                12.0,
             ),
-            hstack(
+            grid_cols(
+                2,
                 vec![
                     field_row(
                         d.max_connections_label,
@@ -184,13 +186,19 @@ impl Component for AddDownloadDialog {
                                 .precision(0),
                         ),
                     ),
+                ],
+                12.0,
+            ),
+            grid_cols(
+                2,
+                vec![
+                    WidgetNode::component(Switch::new(d.start_now, self.start_now.clone())),
                     WidgetNode::component(Switch::new(
                         d.advanced_headers_toggle,
                         self.show_advanced.clone(),
                     )),
                 ],
-                10.0,
-                FlexAlign::Start,
+                12.0,
             ),
         ];
 
@@ -360,7 +368,7 @@ impl Component for AddDownloadDialog {
             8.0,
             FlexAlign::SpaceBetween,
         ));
-        modal_overlay(d.add_download_title, 540.0, body)
+        modal_overlay(d.add_download_title, 620.0, body)
     }
 }
 
