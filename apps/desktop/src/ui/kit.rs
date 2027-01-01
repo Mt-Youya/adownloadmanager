@@ -135,6 +135,7 @@ pub fn badge(text: impl Into<String>, fg: Color, bg: Color) -> WidgetNode {
         padding: Some(Insets::new(2.0, 8.0, 2.0, 8.0)),
         background_color: Some(bg),
         corner_radius: Some(999.0),
+        flex_shrink: Some(0.0),
         ..Style::default()
     })
 }
@@ -261,58 +262,54 @@ pub fn nav_item(
     on_click: impl Fn() + 'static,
 ) -> WidgetNode {
     let tokens = current_theme_tokens();
-    let style = if active {
-        Style {
-            background_color: Some(tokens.surface_control),
-            color: Some(tokens.text_title),
-            font_size: Some(13.0),
-            padding_logical: Some(LogicalInsets::new(
-                Some(7.0),
-                Some(12.0),
-                Some(7.0),
-                Some(12.0),
-            )),
-            border: Some(Border {
-                width: 1.0,
-                color: tokens.accent_primary,
-                style: BorderStyle::Solid,
-            }),
-            corner_radius: Some(6.0),
-            states: Some(Box::new(StateStyle {
-                hovered: Style {
-                    background_color: Some(tokens.surface_control),
-                    ..Style::empty()
-                },
-                ..StateStyle::default()
-            })),
-            ..Style::empty()
-        }
-    } else {
-        Style {
-            background_color: Some(Color::rgba(0, 0, 0, 0)),
-            color: Some(tokens.text_muted),
-            font_size: Some(13.0),
-            padding_logical: Some(LogicalInsets::new(
-                Some(7.0),
-                Some(12.0),
-                Some(7.0),
-                Some(12.0),
-            )),
-            corner_radius: Some(6.0),
-            states: Some(Box::new(StateStyle {
-                hovered: Style {
-                    background_color: Some(tokens.surface_control),
-                    color: Some(tokens.text_primary),
-                    ..Style::empty()
-                },
-                pressed: Style {
-                    background_color: Some(tokens.surface_canvas),
-                    ..Style::empty()
-                },
-                ..StateStyle::default()
-            })),
-            ..Style::empty()
-        }
+    let transparent = Color::rgba(0, 0, 0, 0);
+    let style = Style {
+        background_color: Some(if active {
+            tokens.surface_control
+        } else {
+            transparent
+        }),
+        color: Some(if active {
+            tokens.text_title
+        } else {
+            tokens.text_muted
+        }),
+        font_size: Some(13.0),
+        padding_logical: Some(LogicalInsets::new(
+            Some(7.0),
+            Some(12.0),
+            Some(7.0),
+            Some(12.0),
+        )),
+        // Always reserve the 1px active ring; only its color changes on activation so the
+        // content box keeps the same width and text never re-wraps or jumps.
+        border: Some(Border {
+            width: 1.0,
+            color: if active {
+                tokens.accent_primary
+            } else {
+                transparent
+            },
+            style: BorderStyle::Solid,
+        }),
+        corner_radius: Some(6.0),
+        states: Some(Box::new(StateStyle {
+            hovered: Style {
+                background_color: Some(tokens.surface_control),
+                color: Some(if active {
+                    tokens.text_title
+                } else {
+                    tokens.text_primary
+                }),
+                ..Style::empty()
+            },
+            pressed: Style {
+                background_color: Some(tokens.surface_canvas),
+                ..Style::empty()
+            },
+            ..StateStyle::default()
+        })),
+        ..Style::empty()
     };
     WidgetNode::component(Button::new(label).style(style).on_click(on_click))
 }

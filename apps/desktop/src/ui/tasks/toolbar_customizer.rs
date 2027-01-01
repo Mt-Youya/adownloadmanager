@@ -1,6 +1,6 @@
 //! Customizable task action bar, Workbench/Table switcher, and toolbar item visibility popover.
 
-use adm_desktop_core::prefs::{ALL_TOOLBAR_ITEMS, TaskViewMode};
+use adm_desktop_core::prefs::{TaskViewMode, ALL_TOOLBAR_ITEMS};
 use adm_desktop_core::state::{ActiveDialog, ActiveView, BatchIoTab};
 use adm_ipc::MessageBody;
 use ironside_core::component::WidgetNode;
@@ -9,9 +9,9 @@ use ironside_reactivity::Signal;
 use ironside_widget::Checkbox;
 
 use crate::context::AppCtx;
-use crate::ui::kit::{card, hstack, subtle_button, title_text, vstack};
+use crate::ui::kit::{auto_grid, card, hstack, subtle_button, title_text, vstack};
 use crate::ui::tasks::context_menu::{
-    ACT_DELETE, ACT_INSPECT, ACT_PAUSE, ACT_PROGRESS_WIN, ACT_RESUME, dispatch_task_action,
+    dispatch_task_action, ACT_DELETE, ACT_INSPECT, ACT_PAUSE, ACT_PROGRESS_WIN, ACT_RESUME,
 };
 
 fn toolbar_item_label<'a>(item: &'a str, s: &'static adm_desktop_core::i18n::Strings) -> &'a str {
@@ -116,31 +116,24 @@ pub fn task_toolbar_node(
     };
     let col_sig = columns_open.clone();
     let cust_sig = customizer_open.clone();
-    let right_buttons = hstack(
-        vec![
-            subtle_button(mode_label, move || {
-                c_mode.update_state(|st| {
-                    st.ui.task_view_mode = st.ui.task_view_mode.toggle();
-                    st.prefs.task_view_mode = st.ui.task_view_mode;
-                });
-                c_mode.save_ui_prefs();
-            }),
-            subtle_button(s.table.customize_columns, move || {
-                col_sig.set(!col_sig.get());
-            }),
-            subtle_button(s.top_bar.customize_toolbar, move || {
-                cust_sig.set(!cust_sig.get());
-            }),
-        ],
-        6.0,
-        FlexAlign::End,
-    );
+    left_buttons.push(subtle_button(mode_label, move || {
+        c_mode.update_state(|st| {
+            st.ui.task_view_mode = st.ui.task_view_mode.toggle();
+            st.prefs.task_view_mode = st.ui.task_view_mode;
+        });
+        c_mode.save_ui_prefs();
+    }));
+    left_buttons.push(subtle_button(s.table.customize_columns, move || {
+        col_sig.set(!col_sig.get());
+    }));
+    left_buttons.push(subtle_button(s.top_bar.customize_toolbar, move || {
+        cust_sig.set(!cust_sig.get());
+    }));
 
-    let mut children = vec![hstack(
-        vec![hstack(left_buttons, 6.0, FlexAlign::Start), right_buttons],
-        8.0,
-        FlexAlign::SpaceBetween,
-    )];
+    // Ironside's flex layout has no wrapping, so a single row with SpaceBetween
+    // overlapped buttons whenever the pane was narrower than their combined width.
+    // An auto-fit grid keeps every button readable and reflows to extra rows instead.
+    let mut children = vec![auto_grid(120.0, left_buttons, 6.0)];
 
     if customizer_open.get() {
         let ctx_reset = ctx.clone();

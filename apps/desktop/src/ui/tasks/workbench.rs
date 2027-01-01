@@ -156,7 +156,8 @@ pub fn workbench_view_node(ctx: &AppCtx) -> WidgetNode {
             padding: Some(Insets::all(10.0)),
             background_color: Some(wb.terminal_bg),
             corner_radius: Some(8.0),
-            overflow: Some(Overflow::Auto),
+            overflow_x: Some(Overflow::Clip),
+            overflow_y: Some(Overflow::Auto),
             flex_grow: Some(1.0),
             ..Style::default()
         });
@@ -193,7 +194,8 @@ pub fn workbench_view_node(ctx: &AppCtx) -> WidgetNode {
                 gap: 8.0,
             })),
             flex_grow: Some(1.0),
-            overflow: Some(Overflow::Auto),
+            overflow_x: Some(Overflow::Clip),
+            overflow_y: Some(Overflow::Auto),
             ..Style::default()
         })
     } else {

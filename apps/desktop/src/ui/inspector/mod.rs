@@ -133,7 +133,8 @@ impl Component for InspectorDrawer {
             })),
             width: Some(368.0),
             padding: Some(Insets::all(12.0)),
-            overflow: Some(Overflow::Auto),
+            overflow_x: Some(Overflow::Clip),
+            overflow_y: Some(Overflow::Auto),
             background_color: Some(tokens.surface_panel),
             border: Some(Border {
                 width: 1.0,

@@ -181,7 +181,8 @@ impl Component for ProgressWindow {
                 gap: 8.0,
             })),
             padding: Some(Insets::all(14.0)),
-            overflow: Some(Overflow::Auto),
+            overflow_x: Some(Overflow::Clip),
+            overflow_y: Some(Overflow::Auto),
             background_color: Some(tokens.surface_canvas),
             ..Style::default()
         })

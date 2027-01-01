@@ -107,11 +107,19 @@ pub fn segment_bar_node(
         )));
     } else {
         let segs = build_progress_segments(&task.segments, wb);
+        // Keep the total inter-segment gap well below the bar width. With thousands of splits
+        // a fixed 2px gap exceeds the bar, driving every segment width to zero and spilling
+        // thousands of pixels of gap overflow into the surrounding scroll container.
+        let gap = if segs.len() > 1 {
+            (bar_width * 0.25 / (segs.len() - 1) as f32).min(2.0)
+        } else {
+            0.0
+        };
         children.push(WidgetNode::component(
             SegmentedProgressBar::new(segs)
                 .width(bar_width)
                 .height(12.0)
-                .gap(2.0)
+                .gap(gap)
                 .track_color(wb.segment_pending)
                 .fill_color(wb.segment_done),
         ));
