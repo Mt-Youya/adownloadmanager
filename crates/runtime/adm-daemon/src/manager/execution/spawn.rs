@@ -101,6 +101,27 @@ impl DownloadManager {
     }
 
     pub async fn spawn_file_download_params(&self, params: FileDownloadParams) -> String {
+        if self.is_plugin_managed_transfer(&params.url, &params.headers) {
+            return self
+                .spawn_media_download_params(
+                    crate::manager::spawn_media::MediaDownloadParams {
+                        manifest_url: params.url,
+                        filename: params.filename,
+                        headers: params.headers,
+                        backend: RemuxBackend::Auto,
+                        speed_limit_bps: params.speed_limit_bps,
+                        category_override: params.category_override,
+                        save_dir_override: params.save_dir_override,
+                        queue_id: params.queue_id,
+                        start_paused: params.start_paused,
+                        expected_checksum: params.expected_checksum,
+                        selection: None,
+                        proxy_override: params.proxy_override,
+                        completion_action: params.completion_action,
+                    },
+                )
+                .await;
+        }
         let FileDownloadParams {
             url,
             filename,
