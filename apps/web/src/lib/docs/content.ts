@@ -199,64 +199,86 @@ cargo run -p adm-daemon -- install-native-host --browser all --extension-id "<YO
       en: "Plugin Authoring & Sandbox Contracts",
     },
     summary: {
-      "zh-CN": "使用 Draft 2020-12 Schema 编写 declarative、JS/TS 或 Wasm WIT 插件并发布到 ADM Plugin Hub。",
-      en: "Author declarative, JS/TS, or Wasm WIT plugins validated by JSON Schema Draft 2020-12 and publish them to ADM Plugin Hub.",
+      "zh-CN": "使用 Draft 2020-12 Schema 与 WIT 0.2 编写 declarative、JS/TS、多语言 Wasm（Rust/C/C++/Go）或 JSON-RPC 2.0 Sidecar 插件并打包为 .admpkg 发布。",
+      en: "Author declarative, JS/TS, polyglot Wasm (Rust/C/C++/Go), or JSON-RPC 2.0 Sidecar plugins with Draft 2020-12 & WIT 0.2 and publish .admpkg archives.",
     },
     sections: {
       "zh-CN": [
         {
-          heading: "四种运行形态与双轨架构",
+          heading: "五种运行形态与三轨微内核架构（ADR-0015）",
           paragraphs: [
-            "ADM 插件采用「扩展纯声明式 Capture Rule + adm-daemon 沙箱执行」双轨模型。零代码需求选择 declarative；轻量脚本选择 js 或 ts（由纯 Rust oxc 转译后在 boa_engine 执行）；高性能与多语言逻辑选择 wasm（遵循 WebAssembly Component Model / WIT 规范在 wasmtime 燃料沙箱中运行）。",
+            "ADM 插件采用「扩展纯声明式 Capture Rule + adm-daemon 微内核三轨执行」架构：零代码需求选择 declarative；轻量脚本选择 js 或 ts（纯 Rust oxc 转译 + boa_engine 沙箱）；跨语言与高性能计算选择 wasm（WebAssembly Component Model / WIT 0.2，支持 Rust / C / C++ / Go，在 wasmtime 燃料与 32 MiB 内存上限沙箱中运行）；长时流式传输与外部工具封装（如 yt-dlp、字幕 CLI）选择 sidecar（JSON-RPC 2.0 over stdio，支持 $/progress 与 $/cancelRequest）。",
+            "核心下载器与具体站点逻辑完全解耦：transfer_executor 与 subtitle_provider 作为标准扩展点注册在 OSGi 风格 Service Registry 中，并支持 SemVer 依赖解析、隔离 KV 存储与敏感配置脱敏（x-adm-secret）。",
           ],
         },
         {
-          heading: "最小 manifest.json 示例（IDE 自动补全）",
+          heading: "最小 manifest.json 示例（schema_version: 2）",
           paragraphs: [
-            "将 $schema 指向本官网托管的 /schemas/plugin/manifest.schema.json 即可在 VS Code 等编辑器获得完整字段提示。",
+            "将 $schema 指向本官网托管的 /schemas/plugin/manifest.schema.json 即可在 VS Code 等编辑器获得 Draft 2020-12 完整字段提示（向下兼容 schema_version: 1）。",
           ],
           code: {
             language: "json",
             content: `{
   "$schema": "${MANIFEST_SCHEMA_URL}",
-  "schema_version": 1,
+  "schema_version": 2,
   "id": "community.example-naming",
   "name": "Example Smart Naming",
   "version": "1.0.0",
+  "license": "MIT",
+  "engines": { "adm": ">=0.1.0" },
   "runtime": "ts",
   "entry": "plugin.ts",
   "host_patterns": ["example.com", "*.example.com"],
   "capabilities": ["capture"]
 }`,
+          },
+        },
+        {
+          heading: "多语言脚手架、本地回放与 .admpkg 供应链安全",
+          paragraphs: [
+            "使用 adm-plugin CLI 可一键初始化 ts / js / rust / c / cpp / go / sidecar 模板，使用 Mock Host Harness 离线回放 fixture，并打包生成含 SPDX 2.3 SBOM 与完整性摘要的确定性 .admpkg 归档（配套 TUF / SLSA 验签机制）。",
+          ],
+          code: {
+            language: "bash",
+            content: `# 初始化多语言插件（支持 ts / js / rust / c / cpp / go / sidecar）
+cargo run -p adm-plugin -- init --id community.fast-cpp --name "Fast C++ Plugin" --lang cpp --out ./out
+
+# 离线校验、Fixture 回放与确定性 .admpkg 打包验包
+cargo run -p adm-plugin -- validate ./out/community.fast-cpp
+cargo run -p adm-plugin -- pack ./out/community.fast-cpp --out ./community.fast-cpp.admpkg
+cargo run -p adm-plugin -- verify-pkg ./community.fast-cpp.admpkg`,
           },
         },
         {
           heading: "权限分级与发布审核",
           paragraphs: [
-            "在 ADM Plugin Hub 上传 .zip 包后，服务端会立即解压防穿越扫描并执行 Draft 2020-12 校验。未声明敏感权限的插件自动上架；声明 network / fs / process / publish 任一敏感权限的版本将进入审核队列，通过后方对外分发，并在用户桌面端首次加载时再次提示显式授权。",
+            "在 ADM Plugin Hub 上传 .zip 或 .admpkg 包后，服务端会立即解压防穿越扫描并执行 Draft 2020-12 校验。未声明敏感权限的插件自动上架；声明 network / fs / process / publish 任一敏感权限的版本将进入审核队列，通过后方对外分发，并在用户桌面端首次加载时再次提示显式授权。",
           ],
         },
       ],
       en: [
         {
-          heading: "Four Runtimes & Dual-Track Execution",
+          heading: "Five Runtimes & Microkernel Three-Track Architecture (ADR-0015)",
           paragraphs: [
-            "ADM combines declarative MV3 Capture Rules with adm-daemon sandboxed execution: pure JSON declarative rules, sandboxed JS/TS (oxc + boa_engine), and fuel-metered WebAssembly Component Model (WIT via wasmtime).",
+            "ADM separates MV3 declarative Capture Rules from a site-agnostic adm-daemon microkernel running three isolated tracks: JS/TS (oxc + boa_engine), WebAssembly Component Model (WIT 0.2 in wasmtime with fuel + 32 MiB memory limits, supporting Rust, C, C++, and Go), and JSON-RPC 2.0 over stdio Sidecar plugins ($/progress + $/cancelRequest) for streaming transfer executors and subtitle providers.",
+            "Extension points (transfer_executor, subtitle_provider, capture, resolve_url, download_hooks) are managed via an OSGi-style Service Registry with SemVer dependency resolution, isolated per-plugin KV storage, and x-adm-secret redaction.",
           ],
         },
         {
-          heading: "Minimal manifest.json with Live IDE Autocomplete",
+          heading: "Minimal manifest.json (schema_version: 2)",
           paragraphs: [
-            "Point $schema to /schemas/plugin/manifest.schema.json hosted directly by this site for instant Draft 2020-12 autocomplete and validation.",
+            "Point $schema to /schemas/plugin/manifest.schema.json hosted directly by this site for instant Draft 2020-12 autocomplete and validation (backward-compatible with schema_version: 1).",
           ],
           code: {
             language: "json",
             content: `{
   "$schema": "${MANIFEST_SCHEMA_URL}",
-  "schema_version": 1,
+  "schema_version": 2,
   "id": "community.example-naming",
   "name": "Example Smart Naming",
   "version": "1.0.0",
+  "license": "MIT",
+  "engines": { "adm": ">=0.1.0" },
   "runtime": "ts",
   "entry": "plugin.ts",
   "host_patterns": ["example.com", "*.example.com"],
@@ -265,9 +287,25 @@ cargo run -p adm-daemon -- install-native-host --browser all --extension-id "<YO
           },
         },
         {
+          heading: "Polyglot CLI, Fixture Harness & .admpkg Supply Chain",
+          paragraphs: [
+            "Scaffold ts, js, rust, c, cpp, go, or sidecar plugins with the native Rust adm-plugin CLI, replay fixtures offline, and pack deterministic .admpkg archives with SPDX 2.3 SBOMs and TUF/SLSA verification support.",
+          ],
+          code: {
+            language: "bash",
+            content: `# Scaffold polyglot plugins (ts / js / rust / c / cpp / go / sidecar)
+cargo run -p adm-plugin -- init --id community.fast-cpp --name "Fast C++ Plugin" --lang cpp --out ./out
+
+# Validate, pack deterministic .admpkg with SPDX SBOM, and verify
+cargo run -p adm-plugin -- validate ./out/community.fast-cpp
+cargo run -p adm-plugin -- pack ./out/community.fast-cpp --out ./community.fast-cpp.admpkg
+cargo run -p adm-plugin -- verify-pkg ./community.fast-cpp.admpkg`,
+          },
+        },
+        {
           heading: "Tiered Security Review",
           paragraphs: [
-            "Uploading a .zip archive triggers Draft 2020-12 validation, path-traversal checks, and SHA-256 hashing on Cloudflare Workers. Zero-permission plugins publish automatically; packages requesting network, fs, process, or publish capabilities enter manual moderation before release.",
+            "Uploading a .zip or .admpkg archive triggers Draft 2020-12 validation, path-traversal checks, and SHA-256 hashing on Cloudflare Workers. Zero-permission plugins publish automatically; packages requesting network, fs, process, or publish capabilities enter manual moderation before release.",
           ],
         },
       ],

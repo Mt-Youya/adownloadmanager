@@ -39,6 +39,10 @@ adm-desktop (Pure-Rust Ironside 0.7 GPU Desktop GUI, Tray, Sub-Windows & Quick U
   - Correlated JSON `Envelope` (`seq` / `reply_to`), DTOs, `.ef2`/batch I/O parser, 4-byte LE Native Messaging framing (`framing.rs`), and bearer-token + Origin handshake verification (`auth.rs`)
 - **`crates/adm-native-host`** — Browser Native Messaging Host (`com.adm.downloader`)
   - Bridges browser `stdin/stdout` to `adm-daemon`'s Local Socket, bootstraps the local bearer token, and auto-launches sibling `adm-daemon serve` when needed
+- **`crates/kernel/adm-plugin`** — Microkernel Plugin Platform & Native CLI (ADR-0012 / ADR-0015)
+  - Three-track isolated runtimes: **JS/TS** (`oxc` + `boa_engine`), **WebAssembly Component Model** (`wasmtime` + WASI p2 + WIT `0.1.0`/`0.2.0` with fuel, epoch, and 32 MiB `StoreLimits`, supporting Rust, C, C++, Go), and **JSON-RPC 2.0 over stdio Sidecar** (`$/progress`, `$/cancelRequest`)
+  - Site-agnostic microkernel extension points (`capture`, `resolve_url`, `download_hooks`, `transfer_executor`, `subtitle_provider`), OSGi-style lifecycle & SemVer dependency resolution, isolated per-plugin KV store + `x-adm-secret` redaction, Service Registry & Event Bus, and deterministic `.admpkg` / SPDX 2.3 SBOM / TUF / SLSA supply-chain verification
+  - CLI subcommands: `init --lang ts|js|rust|c|cpp|go|sidecar`, `validate`, `test`, `pack`, `verify-pkg`
 - **`crates/adm-platform`** — Cross-Platform OS Abstraction (Windows / macOS / Linux)
   - Data paths & Portable Mode resolver, single-instance locks, sibling daemon/desktop spawning, Native Messaging manifest registration for 5 browsers, OS login autostart, notifications, wake timers, system power actions, and antivirus presets
 - **`apps/extension/`** — 5-Browser Manifest V3 Extension (`dist/chromium/` & `dist/firefox/`)
