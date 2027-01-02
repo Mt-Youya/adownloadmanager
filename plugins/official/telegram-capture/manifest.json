@@ -1,0 +1,85 @@
+{
+  "$schema": "../../../schemas/plugin/manifest.schema.json",
+  "schema_version": 1,
+  "id": "official.telegram-capture",
+  "name": "Telegram Public Video Capture",
+  "version": "1.0.0",
+  "description": "Names public videos by channel, message ID and post summary.",
+  "author": "ADM Contributors",
+  "runtime": "js",
+  "entry": "plugin.js",
+  "priority": 75,
+  "host_patterns": [
+    "t.me"
+  ],
+  "capabilities": [
+    "capture"
+  ],
+  "capture": {
+    "host_patterns": [
+      "t.me"
+    ],
+    "fields": {
+      "post": [
+        {
+          "kind": "dom",
+          "scope": "active_media",
+          "selectors": [
+            "a.tgme_widget_message_date"
+          ],
+          "attribute": "href"
+        }
+      ],
+      "channel": [
+        {
+          "kind": "dom",
+          "scope": "active_media",
+          "selectors": [
+            ".tgme_widget_message_owner_name"
+          ]
+        },
+        {
+          "kind": "dom",
+          "scope": "document",
+          "selectors": [
+            ".tgme_channel_info_header_title"
+          ]
+        },
+        {
+          "kind": "url_regex",
+          "regex": "t[.]me/(?:s/)?([A-Za-z0-9_]+)",
+          "group": 1
+        }
+      ],
+      "message_id": [
+        {
+          "kind": "url_regex",
+          "regex": "t[.]me/(?:s/)?[A-Za-z0-9_]+/([0-9]+)",
+          "group": 1
+        }
+      ],
+      "summary": [
+        {
+          "kind": "dom",
+          "scope": "active_media",
+          "selectors": [
+            ".tgme_widget_message_text"
+          ]
+        },
+        {
+          "kind": "dom",
+          "scope": "document",
+          "selectors": [
+            "meta[property=\"og:description\"]"
+          ]
+        }
+      ]
+    },
+    "active_media_scope": {
+      "container_selectors": [
+        ".tgme_widget_message"
+      ],
+      "prefer_playing_video": true
+    }
+  }
+}
