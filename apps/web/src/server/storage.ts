@@ -3,7 +3,7 @@ import { strToU8, zipSync } from "fflate"
 import douyinPluginTs from "../../../../plugins/builtin/douyin/plugin.ts?raw"
 import facebookPluginJs from "../../../../plugins/official/facebook-capture/plugin.js?raw"
 import instagramPluginJs from "../../../../plugins/official/instagram-capture/plugin.js?raw"
-import xiaohongshuPluginJs from "../../../../plugins/official/xiaohongshu-capture/plugin.js?raw"
+import rednotePluginJs from "../../../../plugins/official/rednote-capture/plugin.js?raw"
 import subtitleProvidersPluginJs from "../../../../plugins/official/subtitle-providers/plugin.js?raw"
 import telegramPluginJs from "../../../../plugins/official/telegram-capture/plugin.js?raw"
 import wasmTaggerCargoToml from "../../../../plugins/official/wasm-media-tagger/Cargo.toml?raw"
@@ -19,7 +19,7 @@ const REAL_SEED_ENTRIES: Record<string, Record<string, string>> = {
   "official.instagram-capture": { "plugin.js": instagramPluginJs },
   "official.x-twitter-capture": { "plugin.js": xTwitterPluginJs },
   "official.facebook-capture": { "plugin.js": facebookPluginJs },
-  "official.xiaohongshu-capture": { "plugin.js": xiaohongshuPluginJs },
+  "official.rednote-capture": { "plugin.js": rednotePluginJs },
   "official.telegram-capture": { "plugin.js": telegramPluginJs },
   "official.ytdlp-executor": { "plugin.js": ytdlpExecutorPluginJs },
   "official.subtitle-providers": { "plugin.js": subtitleProvidersPluginJs },

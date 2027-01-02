@@ -13,6 +13,7 @@ if (typeof importScripts === "function") {
     "/subtitles/bridge.js",
     "/media/stream_pairing.js",
     "/media/filter.js",
+    "/media/browser_actions.js",
     "/content/bulk_capture.js",
     "/background/proxy_helper.js",
     "/background/endpoints.js",
@@ -113,7 +114,11 @@ class AdmBridge {
       nativeHost: NATIVE_HOST,
       onEnvelope: (env) => this.onEnvelope(env),
       onConnected: () => this.onConnected(),
-      onDisconnect: () => this.offerManager.releaseAllToBrowser(),
+      onDisconnect: () => {
+        this.offerManager.releaseAllToBrowser()
+        this.captureRules = []
+        this.broadcastSiteRulesToTabs()
+      },
     })
 
     this.storageReady = Promise.all([loadCaptureEnabled(), AdmEndpoints.loadEndpointsConfig()]).then(
@@ -250,6 +255,7 @@ class AdmBridge {
     if (msg.kind === "media_sniffed") {
       this.recordMedia(sender.tab?.id ?? -1, {
         mediaUrl: msg.mediaUrl,
+        pluginId: msg.pluginId,
         mediaKind: msg.mediaKind,
         mime: msg.mime || null,
         pageUrl: msg.pageUrl,
@@ -485,6 +491,7 @@ class AdmBridge {
   }
 
   broadcastSiteRulesToTabs() {
+    for (const items of this.tabMedia.values()) AdmBrowserActions.prune(items, this.captureRules)
     broadcastConfigToAllTabs({
       kind: "site_rules_updated",
       siteRules: this.siteRules,
@@ -600,14 +607,15 @@ class AdmBridge {
   }
 
   onHeadersReceived(details) {
-    if (details.url.startsWith("https://web.telegram.org/")) return
     if (details.tabId < 0 || (details.statusCode !== 200 && details.statusCode !== 206)) return
     if (details.type && IGNORED_HEADER_RESOURCE_TYPES.has(details.type)) return
     const { contentType, sizeBytes } = extractMediaHeadersOnce(details.responseHeaders)
     this.subtitles.onHeadersReceived(details, contentType)
+    const hint = (!contentType || /^application\/octet-stream/i.test(contentType)) &&
+      AdmBrowserActions.network(this.captureRules, details.url, details.initiator || details.documentUrl)
     const classified = AdmStreamPairing.classifySniffedCandidate(
       details.url,
-      contentType,
+      hint ? "video/mp4" : contentType,
       "",
       this.mediaPanel,
       sizeBytes,
@@ -616,6 +624,7 @@ class AdmBridge {
     if (!classified) return
     this.recordMedia(details.tabId, {
       mediaUrl: classified.mediaUrl || details.url,
+      pluginId: hint || undefined,
       mediaKind: classified.kind,
       mime: contentType.trim().toLowerCase(),
       pageUrl: details.initiator || "",
@@ -679,6 +688,7 @@ class AdmBridge {
     if (!entry.pageTitle || !entry.pageUrl) {
       await enrichMediaEntryWithTab(tabId, entry)
     }
+    if (entry.pluginId && !this.captureRules.some((r) => r.plugin_id === entry.pluginId)) return
     const merged = mergeTabMediaEntry(this.tabMedia, tabId, entry)
     if (!merged.isNew && !merged.changed) return
     const repaired = AdmStreamPairing.pairTabMediaEntries(this.tabMedia.get(tabId)?.values())

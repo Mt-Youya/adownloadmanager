@@ -23,6 +23,8 @@ pub struct ManifestCaptureSection {
     pub media_json_paths: Vec<String>,
     #[serde(default)]
     pub media_regexes: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub browser_actions: Vec<serde_json::Value>,
     #[serde(default)]
     pub subtitle_url_patterns: Vec<String>,
     #[serde(default)]
@@ -135,6 +137,7 @@ impl PluginManifest {
             response_url_patterns: capture.response_url_patterns.clone(),
             media_json_paths: capture.media_json_paths.clone(),
             media_regexes: capture.media_regexes.clone(),
+            browser_actions: capture.browser_actions.clone(),
             subtitle_url_patterns: capture.subtitle_url_patterns.clone(),
             subtitle_json_paths: capture.subtitle_json_paths.clone(),
             subtitle_regexes: capture.subtitle_regexes.clone(),

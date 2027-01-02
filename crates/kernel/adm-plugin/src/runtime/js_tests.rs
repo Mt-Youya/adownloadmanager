@@ -198,7 +198,7 @@ fn bench_douyin_50_invocations() {
 fn official_video_capture_scripts_name_active_posts() {
     for (source, fields, expected) in [
         (
-            include_str!("../../../../../plugins/official/xiaohongshu-capture/plugin.js"),
+            include_str!("../../../../../plugins/official/rednote-capture/plugin.js"),
             json!({"author": "作者", "title": "标题 - 小红书", "note_id": "abc"}),
             "作者 - 标题.mp4",
         ),

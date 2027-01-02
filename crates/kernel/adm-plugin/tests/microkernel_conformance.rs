@@ -35,6 +35,31 @@ fn probe(reg: &PluginRegistry, url: &str) -> bool {
 }
 
 #[test]
+fn site_plugins_own_capture_and_transfer_until_removed() {
+    let (_dir, reg) = make_registry();
+    for (site, url) in [
+        ("telegram", "https://t.me/news/42"),
+        ("rednote", "https://www.xiaohongshu.com/explore/65a1b2c3d4e5"),
+    ] {
+        let id = format!("official.{site}-capture");
+        let installed = || reg.compile_capture_rules(&[]).iter().any(|r| {
+            r.plugin_id == id && !r.browser_actions.is_empty()
+        });
+        assert!(!installed() && !probe(&reg, url));
+        let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(format!("../../../plugins/official/{site}-capture"));
+        reg.import_package(&source, false).unwrap();
+        assert!(installed() && probe(&reg, url));
+        reg.set_enabled(&id, false).unwrap();
+        assert!(!installed() && !probe(&reg, url));
+        reg.set_enabled(&id, true).unwrap();
+        fs::remove_dir_all(reg.plugins_dir().join(&id)).unwrap();
+        reg.reload().unwrap();
+        assert!(!installed() && !probe(&reg, url));
+    }
+}
+
+#[test]
 fn official_ytdlp_executor_plugin_replaces_hardcoded_daemon_routing_and_can_be_disabled() {
     let (_dir, reg) = make_registry();
 
@@ -43,8 +68,6 @@ fn official_ytdlp_executor_plugin_replaces_hardcoded_daemon_routing_and_can_be_d
         "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
         "https://youtube.com/shorts/dQw4w9WgXcQ",
         "https://www.youtube.com/live/dQw4w9WgXcQ",
-        "https://t.me/news/42",
-        "https://xhslink.com/a/test",
         "https://youtu.be/dQw4w9WgXcQ",
         "https://www.tiktok.com/@creator/video/7123456789012345678",
         "https://www.douyin.com/video/7123456789012345678",
@@ -61,7 +84,6 @@ fn official_ytdlp_executor_plugin_replaces_hardcoded_daemon_routing_and_can_be_d
         "https://www.reddit.com/r/rust/comments/abc123/demo/",
         "https://vimeo.com/123456789",
         "https://www.twitch.tv/videos/123456789",
-        "https://www.xiaohongshu.com/explore/65a1b2c3d4e5",
     ] {
         assert!(probe(&reg, supported), "expected ytdlp plugin to claim {supported}");
     }

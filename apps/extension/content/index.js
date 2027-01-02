@@ -49,6 +49,7 @@
     const nextKey = computeSpaRouteKey(location.href)
     if (nextKey === lastSpaRouteKey) return
     lastSpaRouteKey = nextKey
+    syncBrowserActions()
     lastDomTracksSig = ""
     lastSubtitlePayloadSig = ""
     reportedDomUrls.clear()
@@ -129,6 +130,7 @@
 
   function reportSniffedMedia(entryInput, bypassFilter = false) {
     if (!entryInput || !entryInput.mediaUrl) return
+    if (browserActions.some((a) => a.local_video)) return
     let mediaUrl = entryInput.mediaUrl
     let mediaKind = entryInput.mediaKind || ""
     let isDrmHint = !!entryInput.isDrmHint
@@ -181,6 +183,7 @@
 
     const entry = {
       mediaUrl,
+      pluginId: entryInput.pluginId,
       mediaKind,
       mime,
       pageUrl: location.href,
@@ -300,8 +303,40 @@
       scheduleDomMediaScan()
     }
     captureEnricher?.syncRules(captureRules, allRules, matchedRules)
+    syncBrowserActions()
     pushRulesToMainWorld()
   }
+
+  let browserActions = []
+  function syncBrowserActions() {
+    if (!globalThis.AdmBrowserActions) return
+    const rules = captureEnricher?.getRules() || []
+    const panel = window.__adm_floating_bar__
+    if (AdmBrowserActions.prune(panel?.mediaItems, rules)) {
+      panel.updateTrackingState()
+      panel.scheduleRefreshPosition()
+      if (panel.menuOpen) panel.scheduleMenuRender()
+    }
+    browserActions = AdmBrowserActions.select(rules, location.href)
+    globalThis.AdmLocalVideo?.sync(browserActions.find((a) => a.local_video)?.local_video)
+    if (browserActions.length) emitActions([...liveVideos].find((v) => !v.paused && !v.ended))
+  }
+
+  function emitActions(video) {
+    for (const action of browserActions) {
+      try {
+        const page = AdmBrowserActions.page(action, location.href, video)
+        if (page) reportSniffedMedia({ pluginId: action.pluginId, mediaUrl: page.url, mediaKind: "ytdlp", label: page.label,
+          mime: "application/x-adm-ytdlp" })
+        if (AdmBrowserActions.media([action], video?.currentSrc, true)) {
+          reportSniffedMedia({ pluginId: action.pluginId, mediaUrl: video.currentSrc, mediaKind: "mp4", mime: "video/mp4" })
+        }
+      } catch {}
+    }
+  }
+  document.addEventListener("playing", ({ target }) => {
+    if (target.tagName === "VIDEO" && browserActions.length) emitActions(target)
+  }, true)
 
   function pushElementLink(el, raw) {
     const tag = el.tagName

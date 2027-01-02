@@ -11,7 +11,7 @@ mod tests {
     #[test]
     fn builtin_douyin_manifest_and_settings_defaults_validate_under_draft_2020_12() {
         let pkgs = builtin_packages();
-        assert_eq!(pkgs.len(), 10);
+        assert_eq!(pkgs.len(), 8);
         assert!(pkgs.iter().any(|p| p.id == "official.ytdlp-executor"));
         assert!(pkgs.iter().any(|p| p.id == "official.subtitle-providers"));
         for pkg in &pkgs {
@@ -26,8 +26,8 @@ mod tests {
             validate_settings_value(manifest.settings_schema.as_ref(), &defaults)
                 .expect("defaults must pass settings_schema");
         }
-        assert!(pkgs.iter().any(|p| p.id == "official.xiaohongshu-capture"));
-        assert!(pkgs.iter().any(|p| p.id == "official.telegram-capture"));
+        assert!(!pkgs.iter().any(|p| p.id == "official.rednote-capture"));
+        assert!(!pkgs.iter().any(|p| p.id == "official.telegram-capture"));
         let douyin = pkgs
             .iter()
             .find(|p| p.id == "builtin.douyin")

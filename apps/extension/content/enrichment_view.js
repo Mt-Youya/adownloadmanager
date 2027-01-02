@@ -213,9 +213,13 @@
       getInspectRules: (fallbackRules) => (matchedCaptureRules.length > 0 ? matchedCaptureRules : fallbackRules || []),
       syncRules(captureRules, allLegacyRules, fallbackRules) {
         noopHost = ""
+        const previous = matchedCaptureRules
         matchedCaptureRules = root.AdmCapture
           ? root.AdmCapture.matchCaptureRulesForHost(location.hostname, captureRules || [], allLegacyRules || [])
           : fallbackRules || []
+        if (previous.some((old) => !matchedCaptureRules.some((next) => old.plugin_id === next.plugin_id))) {
+          captureBuf?.reset()
+        }
         if (hasCaptureTarget) schedule(true)
       },
       markTargetAndSchedule() {

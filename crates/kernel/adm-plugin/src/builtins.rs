@@ -90,16 +90,6 @@ pub fn builtin_packages() -> Vec<LoadedPluginPackage> {
         FACEBOOK_MANIFEST_JSON,
         FACEBOOK_PLUGIN_JS,
     );
-    let xiaohongshu = load_builtin_js(
-        "official.xiaohongshu-capture",
-        include_str!("../../../../plugins/official/xiaohongshu-capture/manifest.json"),
-        include_str!("../../../../plugins/official/xiaohongshu-capture/plugin.js"),
-    );
-    let telegram = load_builtin_js(
-        "official.telegram-capture",
-        include_str!("../../../../plugins/official/telegram-capture/manifest.json"),
-        include_str!("../../../../plugins/official/telegram-capture/plugin.js"),
-    );
     let ytdlp_executor = load_builtin_js(
         "official.ytdlp-executor",
         include_str!("../../../../plugins/official/ytdlp-executor/manifest.json"),
@@ -112,8 +102,6 @@ pub fn builtin_packages() -> Vec<LoadedPluginPackage> {
     );
     vec![
         douyin,
-        telegram,
-        xiaohongshu,
         bilibili,
         youtube,
         instagram,

@@ -23,7 +23,7 @@
   }
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { parseRawResponseHeaders, detectSupportedVideoPage, currentNote }
+    module.exports = { parseRawResponseHeaders, detectSupportedVideoPage, projectRecord }
   }
   if (typeof window === "undefined" || window.__adm_doc_hooked__) return
   window.__adm_doc_hooked__ = true
@@ -158,6 +158,7 @@
       rebuildExtConfig()
     }
     rebuildCompiledRules()
+    lastSnapshotSig = ""
     scheduleInitialPlayerCaptions(100)
   })
 
@@ -582,14 +583,6 @@
     return true
   }
 
-  function currentNote(state, path) {
-    const notes = state?.note
-    const id = path.match(/^\/(?:explore|red_video|discovery\/item)\/(\w+)/)?.[1] || notes?.currentNoteId
-    const note = notes?.noteDetailMap?.[id]?.note || state?.noteData?.data?.noteData
-    if (!note || (id && note.noteId && id !== note.noteId)) return undefined
-    return { id: id || note.noteId, author: note.user?.nickname, title: note.title || note.desc }
-  }
-
   function detectSupportedVideoPage(href) {
     let u
     try {
@@ -667,26 +660,6 @@
         return { url: `${u.origin}${path}`, label: "Twitch" }
       }
     }
-    if (host === "t.me") {
-      const post = path.match(/^\/(?:s\/)?(\w{2,})\/(\d+)\/?$/)
-      if (post) return { url: `https://t.me/${post[1]}/${post[2]}`, label: "Telegram" }
-      if (/^\/s\/\w+\/?$/.test(path)) {
-        const playing = [...document.querySelectorAll("video")].find((v) => !v.paused && !v.ended)
-        const key = playing?.closest(".tgme_widget_message")?.dataset.post
-        if (/^\w{2,}\/\d+$/.test(key)) return { url: `https://t.me/${key}`, label: "Telegram" }
-      }
-    }
-    if (host === "xhslink.com" && path.length > 1) return { url: u.href, label: "小红书" }
-    if (host === "xiaohongshu.com" || host.endsWith(".xiaohongshu.com")) {
-      // yt-dlp recognizes the canonical note URL. Keep the signed query intact.
-      if (/^\/red_video\/[a-f0-9]{24}\/?$/i.test(path)) {
-        u.pathname = path.replace("/red_video/", "/explore/")
-        return { url: u.href, label: "小红书" }
-      }
-      if (/\/(?:explore|discovery\/item)\/[A-Za-z0-9]+/.test(path)) {
-        return { url: u.href, label: "小红书" }
-      }
-    }
     return null
   }
 
@@ -746,13 +719,35 @@
     } catch {}
   }
 
+  function projectRecord(state, path, spec) {
+    function read(obj, dotted, key) {
+      for (const part of dotted.split(".")) {
+        const prop = part === "$key" ? key : part
+        if (!prop || !obj || !Object.hasOwn(obj, prop)) return undefined
+        obj = obj[prop]
+      }
+      return obj
+    }
+    const id = path.match(new RegExp(spec.key, "i"))?.[1] || read(state, spec.fallback_key)
+    const item = spec.records.map((p) => read(state, p, id)).find(Boolean)
+    const identity = item && read(item, spec.identity)
+    if (!item || (id && identity && id !== identity)) return undefined
+    const output = {}
+    for (const [name, paths] of Object.entries(spec.fields)) {
+      const val = paths.map((p) => p === "$key" ? id : read(item, p)).find(Boolean)
+      if (typeof val === "string" || typeof val === "number") output[name] = val
+    }
+    return output
+  }
+
   function safeReadGlobalRoot(rootName) {
     try {
       let val = Object.prototype.hasOwnProperty.call(window, rootName) ? window[rootName] : undefined
-      if (rootName === "__INITIAL_STATE__" && /(^|\.)xiaohongshu\.com$|^xhslink\.com$/.test(location.hostname)) {
-        // Project just the active note. The full store also contains account and unrelated feed data.
-        const admNote = currentNote(val, location.pathname)
-        return admNote ? { admNote } : undefined
+      for (const rule of activeCaptureRules) {
+        const projections = (rule.browser_actions || []).filter((a) => a.projection?.root === rootName)
+        if (!projections.length) continue
+        const action = projections.find((a) => new RegExp(a.path, "i").test(location.pathname))
+        return action ? projectRecord(val, location.pathname, action.projection) : undefined
       }
       if (val === undefined) {
         const el = document.getElementById(rootName)
@@ -812,16 +807,6 @@
     } catch {}
   }
 
-  if (/^(?:t\.me|xhslink\.com|(?:[\w-]+\.)*xiaohongshu\.com)$/.test(location.hostname)) {
-    document.addEventListener("play", (event) => {
-      if (event.target.tagName !== "VIDEO") return
-      const src = event.target.currentSrc
-      if (/^https?:\/\/(?:[\w-]+\.)*(?:xhscdn\.com|cdn-telegram\.org|telesco\.pe)\//i.test(src)) {
-        notify(src, "mp4", null, false, { contentType: "video/mp4" })
-      }
-      scheduleInitialPlayerCaptions(100)
-    }, true)
-  }
   scheduleInitialPlayerCaptions(600)
   window.addEventListener("yt-navigate-finish", () => scheduleInitialPlayerCaptions(300))
   window.addEventListener("popstate", () => scheduleCaptureSnapshots(200))

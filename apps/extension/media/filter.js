@@ -353,10 +353,6 @@
 
     // 2. Identify non-manifest candidate kind via subtitle magic, MIME, URL extension, or wildcard MIME.
     let kind = (head ? detectSubtitleMagic(head) : null) || MIME_TO_KIND[ct] || EXT_TO_KIND[urlExt] || null
-    if (!kind && (!ct || ct === "application/octet-stream") &&
-        /^https?:\/\/(?:[\w-]+\.)*(?:xhscdn\.com\/(?:stream|video)\/|(?:cdn-telegram\.org|telesco\.pe)\/(?:file|video)\/)/i.test(url)) {
-      kind = "mp4"
-    }
     if (!kind && hasWildcard && (ct.startsWith("video/") || ct.startsWith("audio/"))) {
       if (urlExt && /^[a-z0-9]{2,5}$/.test(urlExt)) {
         kind = urlExt

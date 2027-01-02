@@ -104,15 +104,6 @@ function isSupportedPlatformUrl(rawUrl, settings) {
       path.indexOf("/clip/") >= 0
     );
   }
-  if (host === "t.me") {
-    const segs = trimmedPath.split("/");
-    if (segs.length < 2) return false;
-    return /^[A-Za-z0-9_]{2,}$/.test(segs[0]) && /^[0-9]+$/.test(segs[1]);
-  }
-  if (host === "xhslink.com") return trimmedPath.length > 0;
-  if (matchesHost(host, "xiaohongshu.com")) {
-    return path.startsWith("/explore/") || path.startsWith("/discovery/item/");
-  }
   return false;
 }
 

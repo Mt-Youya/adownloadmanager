@@ -16,3 +16,8 @@ function on_capture_enrich(req) {
   const title = [channel.slice(0, 40), message_id, summary.slice(0, 48)].filter(Boolean).join(" - ")
   return { filename: title + ".mp4", title, tags: ["telegram"], metadata: { platform: "telegram", channel, message_id } }
 }
+
+function can_handle_transfer(req) {
+  const matches = /^https?:\/\/t\.me\/(?:s\/)?\w{2,}\/\d+\/?(?:[?#]|$)/i.test(req.url)
+  return matches ? { can_handle: true, mode: "ytdlp" } : { can_handle: false }
+}
