@@ -33,6 +33,21 @@ pub struct ManifestCaptureSection {
     pub subtitle_protocol: SubtitleProtocolKind,
 }
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct ManifestEnginesSection {
+    #[serde(default)]
+    pub adm: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct ManifestSidecarSection {
+    pub command: String,
+    #[serde(default)]
+    pub args: Vec<String>,
+    #[serde(default)]
+    pub env_allowlist: Vec<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PluginManifest {
     pub schema_version: u32,
@@ -60,6 +75,24 @@ pub struct PluginManifest {
     pub capture: Option<ManifestCaptureSection>,
     #[serde(default)]
     pub settings_schema: Option<Value>,
+    #[serde(default)]
+    pub license: Option<String>,
+    #[serde(default)]
+    pub engines: Option<ManifestEnginesSection>,
+    #[serde(default)]
+    pub wit_version: Option<String>,
+    #[serde(default)]
+    pub provides: Vec<String>,
+    #[serde(default)]
+    pub dependencies: BTreeMap<String, String>,
+    #[serde(default)]
+    pub optional_dependencies: BTreeMap<String, String>,
+    #[serde(default)]
+    pub requires_tools: Vec<String>,
+    #[serde(default)]
+    pub sidecar: Option<ManifestSidecarSection>,
+    #[serde(default)]
+    pub integrity: Option<String>,
 }
 
 impl PluginManifest {

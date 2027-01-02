@@ -65,15 +65,15 @@ sha2 = "0.11"
 zip = { version = "9.10", default-features = false, features = ["deflate-flate2"] }
 wasmtime = { version = "52.0", default-features = false, features = ["std", "runtime", "cranelift", "component-model"] }
 proptest = "1"
-ironside = "0.7.1"
-ironside-core = "0.7.1"
-ironside-debug = "0.7.1"
-ironside-devtools = "0.7.1"
-ironside-engine = { version = "0.7.1", features = ["bitmap", "svg"] }
-ironside-kernel = { version = "0.7.1", features = ["async-handle"] }
-ironside-platform = { version = "0.7.1", default-features = false }
-ironside-reactivity = "0.7.1"
-ironside-render-gpu = "0.7.1"
-ironside-widget = "0.7.1"
-ironside-widget-macros = "0.7.1"
+ironside = "0.8.1"
+ironside-core = "0.8.1"
+ironside-debug = "0.8.1"
+ironside-devtools = "0.8.1"
+ironside-engine = { version = "0.8.1", features = ["bitmap", "svg"] }
+ironside-kernel = { version = "0.8.1", features = ["async-handle"] }
+ironside-platform = { version = "0.8.1", default-features = false }
+ironside-reactivity = "0.8.1"
+ironside-render-gpu = "0.8.1"
+ironside-widget = "0.8.1"
+ironside-widget-macros = "0.8.1"
 winit = "0.30"
