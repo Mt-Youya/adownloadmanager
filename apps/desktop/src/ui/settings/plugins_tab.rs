@@ -149,12 +149,18 @@ pub fn plugins_tab_node(ctx: &AppCtx, local: &PluginsTabState) -> WidgetNode {
                 PluginSourceKind::Builtin => ps.source_builtin,
                 PluginSourceKind::User => ps.source_user,
                 PluginSourceKind::UserOverride => ps.source_user_override,
+                PluginSourceKind::DevLinked => "Dev",
             };
             let status_label = match plugin.status {
                 PluginStatus::Active => ps.status_active,
                 PluginStatus::Disabled => ps.status_disabled,
                 PluginStatus::PendingApproval => ps.status_pending_approval,
-                PluginStatus::Invalid => ps.status_invalid,
+                PluginStatus::Invalid
+                | PluginStatus::Faulted
+                | PluginStatus::DependencyError => ps.status_invalid,
+                PluginStatus::Resolved | PluginStatus::Starting | PluginStatus::Stopping => {
+                    ps.status_disabled
+                }
             };
             let c = ctx.clone();
             let pid = plugin.id.clone();

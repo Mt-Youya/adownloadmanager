@@ -50,6 +50,9 @@ fn settings_center_switches_all_12_tabs_and_saves_dirty_changes() {
         })),
         settings: json!({ "strip_hashtags": true }),
         last_diagnostic: None,
+        license: None,
+        wit_version: None,
+        trust_tier: adm_ipc::PluginTrustTier::Builtin,
     });
 
     let (ipc, log) = IpcHandle::recorded();

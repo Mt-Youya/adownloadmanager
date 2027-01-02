@@ -1,5 +1,5 @@
 //! Primary task view coordinating the customizable action bar, column visibility popover,
-//! 13-column virtualized `DataTable`, Forest & Pale-Lime Workbench view, and right `InspectorDrawer`.
+//! 13-column virtualized `DataTable`, Forest & Pale-Lime Workbench view, and bottom `InspectorDrawer`.
 
 pub mod columns_popover;
 pub mod context_menu;
@@ -55,10 +55,10 @@ impl Component for TasksArea {
         let mode = self.ctx.state.get().ui.task_view_mode;
         let main_view = match mode {
             TaskViewMode::Table => task_table_node(&self.ctx, &self.table_state, &self.scroll_y),
-            TaskViewMode::Workbench => workbench_view_node(&self.ctx),
+            TaskViewMode::Workbench => workbench_view_node(&self.ctx, &self.inspector),
         };
 
-        let left_column = WidgetNode::container(vec![
+        let top_area = WidgetNode::container(vec![
             task_toolbar_node(&self.ctx, &self.columns_open, &self.customizer_open),
             columns_popover_node(&self.ctx, &self.columns_open),
             main_view,
@@ -76,13 +76,17 @@ impl Component for TasksArea {
             ..Style::default()
         });
 
-        WidgetNode::container(vec![
-            left_column,
-            WidgetNode::component(self.inspector.clone()),
-        ])
+        let mut children = vec![top_area];
+        // Workbench already embeds the detail cards in its right column; only mount the
+        // bottom InspectorDrawer in Table mode so nothing is duplicated.
+        if mode == TaskViewMode::Table {
+            children.push(WidgetNode::component(self.inspector.clone()));
+        }
+
+        WidgetNode::container(children)
         .with_style(Style {
             layout: Some(LayoutMode::Flex(FlexLayout {
-                direction: FlexDirection::Row,
+                direction: FlexDirection::Column,
                 main_align: FlexAlign::Start,
                 cross_align: FlexAlign::Stretch,
                 gap: 0.0,

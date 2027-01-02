@@ -221,11 +221,12 @@ impl<E: Send + 'static> ApplicationHandler<DesktopWakeEvent<E>> for MultiWindowR
                 }
             }
             WindowEvent::MouseWheel { delta, .. } => {
+                // winit reports negative Y for scrolling down; Ironside adds delta to scroll_offset.
                 let mapped = match delta {
-                    MouseScrollDelta::LineDelta(x, y) => ScrollDelta::Lines(x, y),
+                    MouseScrollDelta::LineDelta(x, y) => ScrollDelta::Lines(-x, -y),
                     MouseScrollDelta::PixelDelta(pos) => {
                         let scale = win.session.scale_factor();
-                        ScrollDelta::Pixels(pos.x as f32 / scale, pos.y as f32 / scale)
+                        ScrollDelta::Pixels(-(pos.x as f32) / scale, -(pos.y as f32) / scale)
                     }
                 };
                 if win.session.handle_wheel(

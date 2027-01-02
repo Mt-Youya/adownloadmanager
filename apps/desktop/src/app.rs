@@ -376,7 +376,10 @@ pub fn run(launch_ctx: DesktopLaunchContext) -> Result<(), String> {
                     });
                 }
                 AppEvent::Quit => {
-                    mgr_events.borrow_mut().close_all(host);
+                    let handles = mgr_events.borrow_mut().take_all_handles();
+                    for handle in handles {
+                        let _ = host.close_window(handle);
+                    }
                     ctx_events.ipc.shutdown();
                     host.exit();
                 }
@@ -398,7 +401,11 @@ pub fn run(launch_ctx: DesktopLaunchContext) -> Result<(), String> {
             CloseAction::Close
         })),
         on_window_closed: Some(Box::new(move |handle| {
-            mgr_closed.borrow_mut().on_window_closed(handle);
+            // `close()` / `close_all()` remove handles before calling `host.close_window()`,
+            // which invokes this hook synchronously on the same thread.
+            if let Ok(mut mgr) = mgr_closed.try_borrow_mut() {
+                mgr.on_window_closed(handle);
+            }
         })),
         on_window_resized: Some(Box::new(move |handle, logical, _scale| {
             let is_primary = primary_for_resize

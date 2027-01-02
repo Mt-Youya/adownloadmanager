@@ -88,7 +88,7 @@ fn inspector_drawer_renders_segments_connections_checksum_and_zip_entries() {
     let drawer = InspectorDrawer::new(ctx.clone());
     let zip = drawer.zip_state();
 
-    let mut h = UiTestHarness::mount(drawer, Size::new(400.0, 900.0));
+    let mut h = UiTestHarness::mount(drawer, Size::new(1000.0, 320.0));
     zip.tracked_task.set("t1".into());
     zip.total_bytes.set(4096);
     zip.entries.set(Some(vec![ZipEntryInfoDto {

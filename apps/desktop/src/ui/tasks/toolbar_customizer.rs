@@ -42,6 +42,13 @@ pub fn task_toolbar_node(
 
     let mut left_buttons = Vec::new();
     for item in &st.prefs.toolbar_items {
+        // These global actions already live in the top bar / sidebar; skip duplicates here.
+        if matches!(
+            item.as_str(),
+            "add_url" | "add_media" | "batch_pattern" | "batch_clipboard" | "stop_all" | "grabber"
+        ) {
+            continue;
+        }
         let label = toolbar_item_label(item, s);
         let c = ctx.clone();
         let sel = first_selected.clone();

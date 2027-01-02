@@ -12,12 +12,23 @@ use ironside_widget::current_theme_tokens;
 
 use crate::context::AppCtx;
 use crate::theme::AdmWorkbenchColors;
+use crate::ui::inspector::InspectorDrawer;
 use crate::ui::inspector::segment_bar::segment_bar_node;
 use crate::ui::kit::{
     body_text, card, divider, hstack, muted_text, nav_item, status_badge, title_text, vstack,
 };
 
-pub fn workbench_view_node(ctx: &AppCtx) -> WidgetNode {
+fn truncate_list_label(text: &str, max_chars: usize) -> String {
+    let mut chars = text.chars();
+    let head: String = chars.by_ref().take(max_chars).collect();
+    if chars.next().is_some() {
+        format!("{head}…")
+    } else {
+        head
+    }
+}
+
+pub fn workbench_view_node(ctx: &AppCtx, inspector: &InspectorDrawer) -> WidgetNode {
     let st = ctx.state.get();
     let s = ctx.strings();
     let tokens = current_theme_tokens();
@@ -47,11 +58,11 @@ pub fn workbench_view_node(ctx: &AppCtx) -> WidgetNode {
                 .is_some_and(|cur| cur.task_id == task.task_id);
             let tid = task.task_id.clone();
             let c = ctx.clone();
+            let short_name = truncate_list_label(&task.filename, 11);
             let label = format!(
-                "{} · {} · {}",
-                task.filename,
+                "{} · {}",
+                short_name,
                 format_percent(task.downloaded_bytes, task.total_bytes, &task.status),
-                format_speed(task.speed_bps)
             );
             list_items.push(nav_item(label, is_sel, move || {
                 c.update_state(|state| {
@@ -162,26 +173,14 @@ pub fn workbench_view_node(ctx: &AppCtx) -> WidgetNode {
             ..Style::default()
         });
 
-        vstack(
+        let telemetry_col = vstack(
             vec![
-                hstack(
-                    vec![
-                        title_text(task.filename.clone(), 15.0),
-                        status_badge(
-                            localize_status(st.ui.language, &task.status),
-                            tokens.accent_primary,
-                        ),
-                    ],
-                    8.0,
-                    FlexAlign::SpaceBetween,
-                ),
-                divider(),
                 hstack(
                     vec![workers_card, speed_card, size_card],
                     8.0,
                     FlexAlign::Start,
                 ),
-                segment_bar_node(&task, st.ui.preset, s, 460.0),
+                segment_bar_node(&task, st.ui.preset, s, 420.0),
                 terminal,
             ],
             8.0,
@@ -196,6 +195,49 @@ pub fn workbench_view_node(ctx: &AppCtx) -> WidgetNode {
             flex_grow: Some(1.0),
             overflow_x: Some(Overflow::Clip),
             overflow_y: Some(Overflow::Auto),
+            ..Style::default()
+        });
+
+        let detail_col = inspector.render_embedded_column(&task);
+        let body_split = WidgetNode::container(vec![telemetry_col, detail_col]).with_style(Style {
+            layout: Some(LayoutMode::Flex(FlexLayout {
+                direction: FlexDirection::Row,
+                main_align: FlexAlign::Start,
+                cross_align: FlexAlign::Stretch,
+                gap: 10.0,
+            })),
+            flex_grow: Some(1.0),
+            overflow: Some(Overflow::Clip),
+            ..Style::default()
+        });
+
+        vstack(
+            vec![
+                hstack(
+                    vec![
+                        title_text(task.filename.clone(), 15.0),
+                        status_badge(
+                            localize_status(st.ui.language, &task.status),
+                            tokens.accent_primary,
+                        ),
+                    ],
+                    8.0,
+                    FlexAlign::SpaceBetween,
+                ),
+                divider(),
+                body_split,
+            ],
+            8.0,
+        )
+        .with_style(Style {
+            layout: Some(LayoutMode::Flex(FlexLayout {
+                direction: FlexDirection::Column,
+                main_align: FlexAlign::Start,
+                cross_align: FlexAlign::Stretch,
+                gap: 8.0,
+            })),
+            flex_grow: Some(1.0),
+            overflow: Some(Overflow::Clip),
             ..Style::default()
         })
     } else {

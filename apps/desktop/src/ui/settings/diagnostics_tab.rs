@@ -1,5 +1,7 @@
+use std::sync::Arc;
+
 use adm_desktop_core::helpers::settings::CANONICAL_BROWSERS;
-use adm_ipc::{AppSettings, MessageBody};
+use adm_ipc::{AppSettings, DEFAULT_WS_PORT, MessageBody, load_or_create_token};
 use ironside_core::component::WidgetNode;
 use ironside_core::style::FlexAlign;
 use ironside_reactivity::Signal;
@@ -76,6 +78,32 @@ pub fn diagnostics_tab_node(ctx: &AppCtx, draft: &Signal<AppSettings>) -> Widget
             ss.diag_standard
         }
     )));
+
+    let ws_url = if st.connection.ws_url.trim().is_empty() {
+        format!("ws://127.0.0.1:{DEFAULT_WS_PORT}")
+    } else {
+        st.connection.ws_url.trim().trim_end_matches('/').to_string()
+    };
+    let ws_copy = ws_url.clone();
+    let clip = Arc::clone(&ctx.clipboard);
+    let ctx_copy = ctx.clone();
+    let copied_msg = ss.ext_credential_copied.to_string();
+    health_items.push(hstack(
+        vec![
+            muted_text(format!("{}: {ws_url}", ss.diag_ws_endpoint)),
+            subtle_button(ss.btn_copy_ext_credential, move || {
+                if let Ok(token) = load_or_create_token() {
+                    let credential = format!("{ws_copy}/?token={token}");
+                    clip.write_text(&credential);
+                    ctx_copy.update_state(|s| {
+                        s.ui.transient_notice = Some(copied_msg.clone());
+                    });
+                }
+            }),
+        ],
+        8.0,
+        FlexAlign::SpaceBetween,
+    ));
 
     health_items.push(WidgetNode::component(
         Switch::new(ss.lbl_autostart, auto_sig).on_change(move |enabled| {

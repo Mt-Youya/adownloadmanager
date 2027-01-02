@@ -236,11 +236,15 @@ impl WindowManager {
         }
     }
 
-    pub fn close_all(&mut self, host: &mut MultiWindowContext<'_, AppEvent>) {
+    pub fn take_all_handles(&mut self) -> Vec<WindowHandle> {
         let handles: Vec<WindowHandle> = self.handle_to_key.keys().copied().collect();
         self.key_to_handle.clear();
         self.handle_to_key.clear();
-        for handle in handles {
+        handles
+    }
+
+    pub fn close_all(&mut self, host: &mut MultiWindowContext<'_, AppEvent>) {
+        for handle in self.take_all_handles() {
             let _ = host.close_window(handle);
         }
     }
