@@ -23,7 +23,7 @@
   }
 
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { parseRawResponseHeaders }
+    module.exports = { parseRawResponseHeaders, detectSupportedVideoPage, currentNote }
   }
   if (typeof window === "undefined" || window.__adm_doc_hooked__) return
   window.__adm_doc_hooked__ = true
@@ -582,7 +582,116 @@
     return true
   }
 
+  function currentNote(state, path) {
+    const notes = state?.note
+    const id = path.match(/^\/(?:explore|red_video|discovery\/item)\/(\w+)/)?.[1] || notes?.currentNoteId
+    const note = notes?.noteDetailMap?.[id]?.note || state?.noteData?.data?.noteData
+    if (!note || (id && note.noteId && id !== note.noteId)) return undefined
+    return { id: id || note.noteId, author: note.user?.nickname, title: note.title || note.desc }
+  }
+
+  function detectSupportedVideoPage(href) {
+    let u
+    try {
+      u = new URL(href)
+    } catch {
+      return null
+    }
+    const host = (u.hostname || "").toLowerCase()
+    const path = u.pathname || "/"
+    if (host === "youtu.be" && path.replace(/^\/+|\/+$/g, "").length >= 6) {
+      const vid = path.replace(/^\/+|\/+$/g, "").split("/")[0]
+      return { url: `https://www.youtube.com/watch?v=${vid}`, label: "YouTube" }
+    }
+    if (host === "youtube.com" || host.endsWith(".youtube.com")) {
+      const vid =
+        u.searchParams.get("v") ||
+        path.match(/\/(?:shorts|live|embed)\/([A-Za-z0-9_-]{11})(?:[/?#]|$)/)?.[1] ||
+        window.ytInitialPlayerResponse?.videoDetails?.videoId ||
+        ""
+      if (vid) return { url: `https://www.youtube.com/watch?v=${vid}`, label: "YouTube" }
+    }
+    if (host === "tiktok.com" || host.endsWith(".tiktok.com")) {
+      if (/\/@[^/]+\/video\/\d+/.test(path) || /^\/t\/[A-Za-z0-9]+/.test(path)) {
+        return { url: `${u.origin}${path}`, label: "TikTok" }
+      }
+    }
+    if (host === "douyin.com" || host.endsWith(".douyin.com") || host === "iesdouyin.com" || host.endsWith(".iesdouyin.com")) {
+      const modalId = u.searchParams.get("modal_id")
+      if (modalId && /^\d+$/.test(modalId)) {
+        return { url: `https://www.douyin.com/video/${modalId}`, label: "Douyin" }
+      }
+      if (/\/(?:video|note)\/\d+/.test(path)) {
+        return { url: `${u.origin}${path}`, label: "Douyin" }
+      }
+    }
+    if (host === "bilibili.com" || host.endsWith(".bilibili.com")) {
+      if (/\/video\/(?:BV[0-9A-Za-z]+|av\d+)/i.test(path) || /\/bangumi\/play\/(?:ep|ss)\d+/i.test(path)) {
+        return { url: `${u.origin}${path}${u.search}`, label: "Bilibili" }
+      }
+    }
+    if (host === "b23.tv" && path.length > 1) {
+      return { url: `${u.origin}${path}`, label: "Bilibili" }
+    }
+    if (host === "x.com" || host.endsWith(".x.com") || host === "twitter.com" || host.endsWith(".twitter.com")) {
+      if (/\/[^/]+\/status\/\d+/.test(path) || /^\/i\/(?:status\/\d+|broadcasts\/[^/]+)/.test(path)) {
+        return { url: `${u.origin}${path}`, label: "X" }
+      }
+    }
+    if (host === "instagram.com" || host.endsWith(".instagram.com")) {
+      if (/\/(?:reel|reels|p|tv|stories)\/[^/]+/.test(path)) return { url: `${u.origin}${path}`, label: "Instagram" }
+    }
+    if (host === "fb.watch" && path.length > 1) {
+      return { url: `${u.origin}${path}`, label: "Facebook" }
+    }
+    if (host === "facebook.com" || host.endsWith(".facebook.com")) {
+      const hasV = Boolean(u.searchParams.get("v"))
+      if (
+        (path.startsWith("/watch") && (hasV || path.length > 7)) ||
+        /^\/reel\/[^/]+/.test(path) ||
+        /\/videos\/\d+/.test(path) ||
+        /^\/share\/[vr]\/[^/]+/.test(path) ||
+        (path === "/video.php" && hasV)
+      ) {
+        return { url: `${u.origin}${path}${u.search}`, label: "Facebook" }
+      }
+    }
+    if (host === "reddit.com" || host.endsWith(".reddit.com")) {
+      if (/\/r\/[^/]+\/comments\/[^/]+/.test(path)) return { url: `${u.origin}${path}`, label: "Reddit" }
+    }
+    if (host === "vimeo.com" || host.endsWith(".vimeo.com")) {
+      if (/^\/\d+(?:\/|$)/.test(path)) return { url: `${u.origin}${path}`, label: "Vimeo" }
+    }
+    if (host === "twitch.tv" || host.endsWith(".twitch.tv")) {
+      if (/^\/videos\/\d+/.test(path) || host === "clips.twitch.tv" || /\/clip\/[^/]+/.test(path)) {
+        return { url: `${u.origin}${path}`, label: "Twitch" }
+      }
+    }
+    if (host === "t.me") {
+      const post = path.match(/^\/(?:s\/)?(\w{2,})\/(\d+)\/?$/)
+      if (post) return { url: `https://t.me/${post[1]}/${post[2]}`, label: "Telegram" }
+      if (/^\/s\/\w+\/?$/.test(path)) {
+        const playing = [...document.querySelectorAll("video")].find((v) => !v.paused && !v.ended)
+        const key = playing?.closest(".tgme_widget_message")?.dataset.post
+        if (/^\w{2,}\/\d+$/.test(key)) return { url: `https://t.me/${key}`, label: "Telegram" }
+      }
+    }
+    if (host === "xhslink.com" && path.length > 1) return { url: u.href, label: "小红书" }
+    if (host === "xiaohongshu.com" || host.endsWith(".xiaohongshu.com")) {
+      // yt-dlp recognizes the canonical note URL. Keep the signed query intact.
+      if (/^\/red_video\/[a-f0-9]{24}\/?$/i.test(path)) {
+        u.pathname = path.replace("/red_video/", "/explore/")
+        return { url: u.href, label: "小红书" }
+      }
+      if (/\/(?:explore|discovery\/item)\/[A-Za-z0-9]+/.test(path)) {
+        return { url: u.href, label: "小红书" }
+      }
+    }
+    return null
+  }
+
   function emitStructuredDashTracks() {
+    let emittedDirect = 0
     try {
       const dash = window.__playinfo__?.data?.dash
       if (dash) {
@@ -597,6 +706,7 @@
               contentType: ct,
               label: lbl,
             })
+            emittedDirect++
           }
         }
         pushBili(dash.video, "video/mp4")
@@ -604,7 +714,8 @@
       }
     } catch {}
     try {
-      const formats = window.ytInitialPlayerResponse?.streamingData?.adaptiveFormats
+      const resp = window.ytInitialPlayerResponse
+      const formats = resp?.streamingData?.adaptiveFormats
       for (const f of Array.isArray(formats) ? formats : []) {
         const url = f?.url
         if (!url || !markStructuredEmitted(url)) continue
@@ -615,6 +726,22 @@
           sizeBytes,
           label: f.qualityLabel || null,
         })
+        emittedDirect++
+      }
+    } catch {}
+    try {
+      if (emittedDirect === 0) {
+        const page = detectSupportedVideoPage(location.href || "")
+        if (page && markStructuredEmitted(`ytdlp:${page.url}`)) {
+          const isLive = Boolean(
+            window.ytInitialPlayerResponse?.videoDetails?.isLiveContent &&
+              window.ytInitialPlayerResponse?.videoDetails?.isLive,
+          )
+          notify(page.url, "ytdlp", null, isLive, {
+            contentType: "application/x-adm-ytdlp",
+            label: page.label,
+          })
+        }
       }
     } catch {}
   }
@@ -622,6 +749,11 @@
   function safeReadGlobalRoot(rootName) {
     try {
       let val = Object.prototype.hasOwnProperty.call(window, rootName) ? window[rootName] : undefined
+      if (rootName === "__INITIAL_STATE__" && /(^|\.)xiaohongshu\.com$|^xhslink\.com$/.test(location.hostname)) {
+        // Project just the active note. The full store also contains account and unrelated feed data.
+        const admNote = currentNote(val, location.pathname)
+        return admNote ? { admNote } : undefined
+      }
       if (val === undefined) {
         const el = document.getElementById(rootName)
         if (el && typeof el.textContent === "string" && el.textContent.trim()) {
@@ -680,6 +812,16 @@
     } catch {}
   }
 
+  if (/^(?:t\.me|xhslink\.com|(?:[\w-]+\.)*xiaohongshu\.com)$/.test(location.hostname)) {
+    document.addEventListener("play", (event) => {
+      if (event.target.tagName !== "VIDEO") return
+      const src = event.target.currentSrc
+      if (/^https?:\/\/(?:[\w-]+\.)*(?:xhscdn\.com|cdn-telegram\.org|telesco\.pe)\//i.test(src)) {
+        notify(src, "mp4", null, false, { contentType: "video/mp4" })
+      }
+      scheduleInitialPlayerCaptions(100)
+    }, true)
+  }
   scheduleInitialPlayerCaptions(600)
   window.addEventListener("yt-navigate-finish", () => scheduleInitialPlayerCaptions(300))
   window.addEventListener("popstate", () => scheduleCaptureSnapshots(200))

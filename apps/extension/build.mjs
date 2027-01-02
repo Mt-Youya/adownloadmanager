@@ -12,6 +12,7 @@ const localesSrcDir = path.join(extDir, "locales")
 
 const SHARED_FILES = [
   "background/capture_bridge.js",
+  "background/endpoints.js",
   "background/index.js",
   "background/ipc_transport.js",
   "background/offer_manager.js",
@@ -28,6 +29,7 @@ const SHARED_FILES = [
   "content/selection_bubble.js",
   "content/shadow_panel.js",
   "content/tailwind_css.js",
+  "content/telegram.js",
   "media/active_binding.js",
   "media/capture_engine.js",
   "media/filter.js",
@@ -40,6 +42,7 @@ const SHARED_FILES = [
   "subtitles/sniffer.js",
   "ui/bulk_picker.html",
   "ui/bulk_picker.js",
+  "ui/endpoint_panel.js",
   "ui/popup.html",
   "ui/popup.js",
   "ui/tailwind.css",

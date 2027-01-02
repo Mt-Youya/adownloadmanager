@@ -15,6 +15,7 @@ if (typeof importScripts === "function") {
     "/media/filter.js",
     "/content/bulk_capture.js",
     "/background/proxy_helper.js",
+    "/background/endpoints.js",
     "/background/ipc_transport.js",
   )
 }
@@ -105,10 +106,7 @@ class AdmBridge {
     this.subtitles = new AdmSubtitleBridge(this)
     this.tasks = new Map()
 
-    this.storageReady = loadCaptureEnabled().then((enabled) => {
-      this.captureEnabled = enabled
-      updateCaptureBadge(enabled)
-    })
+    this.endpointsConfig = AdmEndpoints.createDefaultEndpointsConfig()
 
     this.transport = new AdmIpcTransport({
       defaultWsUrl: DEFAULT_WS_URL,
@@ -118,8 +116,17 @@ class AdmBridge {
       onDisconnect: () => this.offerManager.releaseAllToBrowser(),
     })
 
+    this.storageReady = Promise.all([loadCaptureEnabled(), AdmEndpoints.loadEndpointsConfig()]).then(
+      ([enabled, endpointsConfig]) => {
+        this.captureEnabled = enabled
+        this.endpointsConfig = endpointsConfig
+        this.transport.setEndpointTarget(AdmEndpoints.getActiveCustomProfile(endpointsConfig))
+        updateCaptureBadge(enabled)
+      },
+    )
+
     this.setupListeners()
-    this.transport.connect()
+    this.storageReady.then(() => this.transport.connect())
   }
 
   get mode() {
@@ -321,12 +328,32 @@ class AdmBridge {
         sendResponse({
           mode: this.mode,
           captureEnabled: this.captureEnabled,
+          endpoints: AdmEndpoints.toPublicEndpointsSnapshot(this.endpointsConfig),
+          activeWsUrl: this.transport.wsUrl,
+          connectionError: this.mode === "disconnected" ? this.transport.lastError : null,
           tasks: Array.from(this.tasks.values()),
           media: Array.from(this.tabMedia.get(msg.tabId)?.values() || []),
           subtitles: this.subtitles.getTabState(msg.tabId),
           subtitlePreferences: this.subtitlePreferences,
         }),
       )
+      return true
+    }
+    if (msg.kind === "popup_select_endpoint") {
+      this.replyAsync(this.applyEndpointConfig(AdmEndpoints.selectEndpointTarget(this.endpointsConfig, msg)), sendResponse)
+      return true
+    }
+    if (msg.kind === "popup_save_endpoint") {
+      const res = AdmEndpoints.upsertEndpointProfile(this.endpointsConfig, msg.profile, { activate: true })
+      if (!res.ok) {
+        sendResponse({ ok: false, error: res.error })
+        return false
+      }
+      this.replyAsync(this.applyEndpointConfig(res.config), sendResponse)
+      return true
+    }
+    if (msg.kind === "popup_delete_endpoint") {
+      this.replyAsync(this.applyEndpointConfig(AdmEndpoints.deleteEndpointProfile(this.endpointsConfig, msg.id)), sendResponse)
       return true
     }
     if (msg.kind === "popup_set_capture_enabled") {
@@ -359,6 +386,15 @@ class AdmBridge {
     Promise.resolve(promise)
       .then((res) => sendResponse(res))
       .catch((err) => sendResponse({ ok: false, error: String(err) }))
+  }
+
+  async applyEndpointConfig(nextConfig) {
+    await this.storageReady
+    this.endpointsConfig = await AdmEndpoints.saveEndpointsConfig(nextConfig)
+    this.tasks.clear()
+    this.transport.setEndpointTarget(AdmEndpoints.getActiveCustomProfile(this.endpointsConfig))
+    this.transport.connect()
+    return { ok: true, endpoints: AdmEndpoints.toPublicEndpointsSnapshot(this.endpointsConfig) }
   }
 
   async handleExcludeMediaPanelDomain(domain, sendResponse) {
@@ -564,6 +600,7 @@ class AdmBridge {
   }
 
   onHeadersReceived(details) {
+    if (details.url.startsWith("https://web.telegram.org/")) return
     if (details.tabId < 0 || (details.statusCode !== 200 && details.statusCode !== 206)) return
     if (details.type && IGNORED_HEADER_RESOURCE_TYPES.has(details.type)) return
     const { contentType, sizeBytes } = extractMediaHeadersOnce(details.responseHeaders)

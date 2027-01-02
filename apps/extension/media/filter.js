@@ -131,6 +131,10 @@
     return MANIFEST_KINDS.has(String(kind || "").toLowerCase())
   }
 
+  function isPageMediaKind(kind) {
+    return String(kind || "").toLowerCase() === "ytdlp"
+  }
+
   function isSubtitleKind(kind) {
     return SUBTITLE_KINDS.has(String(kind || "").toLowerCase())
   }
@@ -306,6 +310,19 @@
     const urlExt = extractUrlExtension(url)
     const rulesApi = getRulesApi()
 
+    if (ct === "application/x-adm-ytdlp") {
+      return {
+        kind: "ytdlp",
+        category: "stream",
+        isManifest: false,
+        isSubtitle: false,
+        isAudio: false,
+        isDrmHint: false,
+        isLive: false,
+        sizeBytes: null,
+      }
+    }
+
     // 1. Streaming manifests (HLS / DASH) are always eligible and bypass min_size_kb.
     let manifestKind = null
     if (MIME_TO_KIND[ct] === "hls" || (head && head.startsWith("#EXTM3U")) || urlExt === "m3u8") {
@@ -336,6 +353,10 @@
 
     // 2. Identify non-manifest candidate kind via subtitle magic, MIME, URL extension, or wildcard MIME.
     let kind = (head ? detectSubtitleMagic(head) : null) || MIME_TO_KIND[ct] || EXT_TO_KIND[urlExt] || null
+    if (!kind && (!ct || ct === "application/octet-stream") &&
+        /^https?:\/\/(?:[\w-]+\.)*(?:xhscdn\.com\/(?:stream|video)\/|(?:cdn-telegram\.org|telesco\.pe)\/(?:file|video)\/)/i.test(url)) {
+      kind = "mp4"
+    }
     if (!kind && hasWildcard && (ct.startsWith("video/") || ct.startsWith("audio/"))) {
       if (urlExt && /^[a-z0-9]{2,5}$/.test(urlExt)) {
         kind = urlExt
@@ -449,6 +470,7 @@
     if (urlExt && EXT_TO_KIND[urlExt] && !isManifestKind(EXT_TO_KIND[urlExt]))
       return urlExt === "weba" ? "webm" : urlExt === "m2ts" ? "ts" : urlExt
     const kind = String(entry?.mediaKind || "").toLowerCase()
+    if (isPageMediaKind(kind)) return "mp4"
     return kind && !isManifestKind(kind) ? kind : ""
   }
 
@@ -457,7 +479,7 @@
     const rawPreferred = sanitizeBaseName(
       preferredTitle || entry?.enrichedTitle || entry?.enrichedFilename || entry?.filename || "",
     )
-    if (isManifestKind(kind)) {
+    if (isManifestKind(kind) || isPageMediaKind(kind)) {
       if (!rawPreferred) return "video.mp4"
       const manifestExtMatch = rawPreferred.match(/\.(mp4|mkv|webm|ts|mov|flv)$/i)
       const extSuffix = manifestExtMatch ? `.${manifestExtMatch[1].toLowerCase()}` : ".mp4"
@@ -487,7 +509,7 @@
     const mediaUrl = entry?.mediaUrl || ""
     const kind = String(entry?.mediaKind || "").toLowerCase()
     const urlExt = extractUrlExtension(mediaUrl)
-    const manifest = isManifestKind(kind) || (!kind && (urlExt === "m3u8" || urlExt === "mpd"))
+    const manifest = isManifestKind(kind) || isPageMediaKind(kind) || (!kind && (urlExt === "m3u8" || urlExt === "mpd"))
     const headers = options.headers || {}
     const proxyOverride = options.proxyOverride || null
     const filename = buildMediaFilename(

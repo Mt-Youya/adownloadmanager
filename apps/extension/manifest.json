@@ -13,6 +13,7 @@
   },
   "content_scripts": [
     {
+      "exclude_matches": ["https://web.telegram.org/k/*", "https://web.telegram.org/a/*"],
       "matches": ["*://*/*"],
       "js": [
         "media/rules_engine.js",
@@ -33,6 +34,12 @@
         "content/index.js"
       ],
       "all_frames": true,
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://web.telegram.org/k/*", "https://web.telegram.org/a/*"],
+      "js": ["content/telegram.js"],
+      "world": "MAIN",
       "run_at": "document_start"
     }
   ],

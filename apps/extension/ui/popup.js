@@ -456,6 +456,7 @@ async function refresh() {
     if (state.mode) badge.classList.add(state.mode)
 
     renderCaptureToggle(state.captureEnabled)
+    renderEndpointPanel(state)
 
     const mediaList = state.media || []
     const sig = mediaList
@@ -496,6 +497,20 @@ async function refresh() {
 
 let popupSubRenderer = null
 let lastPopupSubState = null
+let endpointPanel = null
+function renderEndpointPanel(state) {
+  const el = document.getElementById("endpoint-panel")
+  if (!el || !globalThis.AdmEndpointPanel) return
+  if (!endpointPanel) {
+    endpointPanel = new globalThis.AdmEndpointPanel({
+      container: el,
+      msg,
+      onChanged: () => setTimeout(refresh, 350),
+      onFeedback: (text, isError) => showSyncFeedback(text, isError),
+    })
+  }
+  endpointPanel.update(state.endpoints, state.connectionError)
+}
 function renderPopupSubtitles(state, tab) {
   const el = document.getElementById("subtitles")
   if (!el || !globalThis.AdmSubtitlePanelRenderer) return

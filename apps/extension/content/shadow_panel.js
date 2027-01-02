@@ -120,15 +120,38 @@
       const shadow = host.attachShadow({ mode: "open" })
       const css = globalThis.AdmExtensionTailwindCss || ""
       shadow.innerHTML = `
-        <style>${css}</style>
-        <div class="adm-wrap group relative inline-flex flex-col items-end [&.align-left]:items-start [&.open-up]:flex-col-reverse">
+        <style>${css}
+          :host { font-size: 14px; line-height: 1.45; }
+          .adm-wrap { position: relative; display: inline-block; font-size: 14px; }
+          .adm-bar { display: inline-flex; align-items: stretch; border-radius: 8px; }
+          .adm-drag-handle { padding: 0 7px !important; font-size: 13px !important; }
+          .adm-btn { padding: 6px 12px !important; font-size: 13px !important; line-height: 1.3 !important; gap: 6px !important; }
+          .adm-hide-btn { padding: 0 9px !important; font-size: 15px !important; }
+          .adm-toast {
+            position: absolute; top: calc(100% + 6px); right: 0; white-space: nowrap;
+            padding: 6px 10px !important; font-size: 12px !important; z-index: 2;
+          }
+          .adm-wrap.align-left .adm-toast { right: auto; left: 0; }
+          .adm-wrap.open-up .adm-toast { top: auto; bottom: calc(100% + 6px); }
+          .adm-menu {
+            position: absolute; top: calc(100% + 6px); right: 0;
+            width: 380px; min-width: 320px; max-width: min(440px, calc(100vw - 16px));
+            max-height: 420px; padding: 10px !important; font-size: 13px !important;
+            line-height: 1.45 !important; box-sizing: border-box; z-index: 1;
+          }
+          .adm-wrap.align-left .adm-menu { right: auto; left: 0; }
+          .adm-wrap.open-up .adm-menu { top: auto; bottom: calc(100% + 6px); }
+          .adm-menu button, .adm-menu select, .adm-menu input { font-size: 13px !important; }
+          .adm-menu .adm-item { padding: 8px 10px !important; font-size: 13px !important; line-height: 1.45 !important; }
+        </style>
+        <div class="adm-wrap group">
           <div class="adm-bar group/bar inline-flex items-stretch rounded-md overflow-hidden shadow-lg border border-white/20 select-none touch-none [&.dragging]:cursor-grabbing [&.dragging]:opacity-90 [&.dragging]:shadow-2xl">
-            <button class="adm-drag-handle bg-slate-900/90 text-slate-400 border-0 border-r border-white/15 px-1.5 text-xs cursor-grab inline-flex items-center leading-none touch-none select-none hover:bg-slate-900 hover:text-slate-50 group-[.dragging]/bar:cursor-grabbing" type="button" title="" aria-label="Drag">⋮⋮</button>
-            <button class="adm-btn bg-linear-to-br from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white border-0 px-2.5 py-1.5 text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap [&.live]:from-red-600 [&.live]:to-red-700 [&.live]:hover:from-red-700 [&.live]:hover:to-red-800 [&.drm]:bg-none [&.drm]:bg-slate-600 [&.drm]:text-slate-300 [&.drm]:cursor-not-allowed group-[.dragging]/bar:cursor-grabbing" type="button">⬇ ADM</button>
-            <button class="adm-hide-btn bg-slate-900/85 text-slate-300 border-0 border-l border-white/20 px-2 text-[13px] font-bold cursor-pointer leading-none hover:bg-slate-900 hover:text-white" type="button" title="">×</button>
+            <button class="adm-drag-handle bg-slate-900/90 text-slate-400 border-0 border-r border-white/15 cursor-grab inline-flex items-center leading-none touch-none select-none hover:bg-slate-900 hover:text-slate-50 group-[.dragging]/bar:cursor-grabbing" type="button" title="" aria-label="Drag">⋮⋮</button>
+            <button class="adm-btn bg-linear-to-br from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white border-0 font-semibold cursor-pointer inline-flex items-center whitespace-nowrap [&.live]:from-red-600 [&.live]:to-red-700 [&.live]:hover:from-red-700 [&.live]:hover:to-red-800 [&.drm]:bg-none [&.drm]:bg-slate-600 [&.drm]:text-slate-300 [&.drm]:cursor-not-allowed group-[.dragging]/bar:cursor-grabbing" type="button">⬇ ADM</button>
+            <button class="adm-hide-btn bg-slate-900/85 text-slate-300 border-0 border-l border-white/20 font-bold cursor-pointer leading-none hover:bg-slate-900 hover:text-white" type="button" title="">×</button>
           </div>
-          <div class="adm-toast hidden [&.show]:block mt-1 group-[.open-up]:mt-0 group-[.open-up]:mb-1 bg-green-900 text-green-100 border border-green-500 rounded-md px-2.5 py-1 text-[11px] font-semibold shadow-md [&.error]:bg-red-900 [&.error]:text-red-200 [&.error]:border-red-500"></div>
-          <div class="adm-menu hidden [&.open]:block mt-1 group-[.open-up]:mt-0 group-[.open-up]:mb-1 min-w-[260px] max-w-[360px] max-h-[340px] overflow-y-auto bg-slate-900 text-slate-50 border border-slate-700 rounded-lg shadow-2xl p-2"></div>
+          <div class="adm-toast hidden [&.show]:block bg-green-900 text-green-100 border border-green-500 rounded-md font-semibold shadow-md [&.error]:bg-red-900 [&.error]:text-red-200 [&.error]:border-red-500"></div>
+          <div class="adm-menu hidden [&.open]:block overflow-y-auto bg-slate-900 text-slate-50 border border-slate-700 rounded-lg shadow-2xl"></div>
         </div>
       `
       this.hostEl = host
